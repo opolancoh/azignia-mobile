@@ -360,8 +360,12 @@ export interface HomeCounts {
   personalOverdue: number;
   personalToday: number;
   personalComingUp: number;
-  /** Open tasks with the caller's reminder from today through today + 6. */
+  /** Open tasks with the caller's reminder from today through today + 6 (for older clients; Home uses `reminders`). */
   remindersNext7Days: number;
+  /** Every reminder Home › Reminders lists: from today on, and those that rang and aren't done; a repeating one once (D130). */
+  reminders: number;
+  /** The earliest reminder from today on. */
+  nextReminder: LocalDate | null;
   /** Open tasks the caller gave someone else, pending or accepted (declined ones are requests). */
   assignedByMe: number;
   assignedByMeLate: number;
