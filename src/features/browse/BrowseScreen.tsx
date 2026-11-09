@@ -153,8 +153,7 @@ export function BrowseScreen() {
   const canArrange = all.length + tagList.length + teamList.length > 1;
   const spacesMenu = async () => {
     const arrange = { label: t('browse.arrange'), icon: { line: 'arrowUpDown' as const }, run: () => setEditing(true) };
-    const join = { label: t('join.fromSpaces'), icon: 'link-2' as const, run: () => navigation.navigate('JoinPaste') };
-    const actions = canArrange ? [arrange, join] : [join];
+    const actions = [arrange];
     const i = await chooseAction({ title: t('browse.title'), actions, cancelLabel: t('common.cancel') });
     if (i !== null) actions[i].run();
   };
@@ -164,11 +163,11 @@ export function BrowseScreen() {
       case 'header':
         return (
           <View style={{ paddingBottom: space.sm }}>
-            {/* Arrange and the filter act on what loaded (M115): until then, their shapes as skeletons. Spaces' ••• (Arrange, Join with a link) sits on the title's row (M139, M143). */}
+            {/* Arrange and the filter act on what loaded (M115): until then, their shapes as skeletons. Spaces' ••• (Arrange) sits on the title's row (M139); Join with a link is in the + (M167). */}
             <View style={[styles.bar, { marginTop: space.lg }]}>
               <Text variant="largeTitle" accessibilityRole="header">{t('browse.title')}</Text>
               {loading && <SkeletonIcons count={1} />}
-              {!loading && (canArrange || teamList.length > 0) && !query && (editing ? (
+              {!loading && canArrange && !query && (editing ? (
                 <Pressable onPress={() => setEditing(false)} hitSlop={8} accessibilityRole="button" style={styles.barButton}>
                   <Text variant="button" color="accent">{t('common.done')}</Text>
                 </Pressable>

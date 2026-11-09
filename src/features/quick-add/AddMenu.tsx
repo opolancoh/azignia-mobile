@@ -12,10 +12,14 @@ interface AddMenuProps {
   /** New list and New team are Spaces' sheets; App opens them, since it can go to what was created. */
   onNewList(): void;
   onNewTeam(): void;
+  onJoin(): void;
 }
 
-/** The +'s menu (M113): Task opens Quick add, Reminder the Reminder sheet (M114), List and Team Spaces' sheets. */
-export function AddMenu({ onNewList, onNewTeam }: AddMenuProps) {
+/**
+ * The +'s menu (M113, M167): Task opens Quick add, Reminder the Reminder sheet (M114), List and Team Spaces' sheets, Join
+ * with a link the paste screen.
+ */
+export function AddMenu({ onNewList, onNewTeam, onJoin }: AddMenuProps) {
   const { t } = useTranslation();
   const { colors, radius, space } = useTheme();
   const open = useQuickAdd((s) => s.menu);
@@ -27,6 +31,7 @@ export function AddMenu({ onNewList, onNewTeam }: AddMenuProps) {
     { key: 'reminder', icon: 'reminder', run: () => useReminderSheet.getState().show() },
     { key: 'list', icon: 'list', run: onNewList },
     { key: 'team', icon: 'users', run: onNewTeam },
+    { key: 'join', icon: 'link-2', run: onJoin },
   ];
 
   return (

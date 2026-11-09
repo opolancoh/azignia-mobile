@@ -174,6 +174,7 @@
     "assignedByDue": "Assigned by {{name}} · {{date}}"
   },
   "taskRow": {
+    "assignedTo": "Assigned to {{name}}",
     "complete": "Complete {{title}}",
     "steps": "{{done}} of {{total}}",
     "important": "Important",
@@ -545,7 +546,9 @@
       "list": "List",
       "listBody": "A group of tasks",
       "team": "Team",
-      "teamBody": "People who share tasks and lists"
+      "teamBody": "People who share tasks and lists",
+      "join": "Join with a link",
+      "joinBody": "Paste an invite link someone sent you"
     }
   },
   "dates": {
@@ -692,6 +695,7 @@
     "reopen": "Reopen",
     "important": "Important",
     "clearDue": "Remove due date",
+    "clearRepeat": "Stop repeating",
     "overdue": "{{date}} · overdue",
     "skip": "Skip this one · next {{date}}",
     "skipped": "Skipped. Next: {{date}}",
@@ -778,7 +782,8 @@
   "todayList": {
     "title": {
       "requests": "Requests",
-      "overdue": "Overdue"
+      "overdue": "Overdue",
+      "today": "Today"
     },
     "loadingMore": "Loading more",
     "allShown": "All {{count}} shown",
