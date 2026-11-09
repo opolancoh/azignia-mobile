@@ -1,6 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { FlashList } from '@shopify/flash-list';
+import { useLayoutEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
@@ -11,7 +12,7 @@ import { useMe } from '@/data/tenancy/queries';
 import { ReminderIcon } from '@/shared/components';
 import { LoadError } from '@/shared/components/LoadError';
 import { useDateLabels } from '@/shared/hooks/useDateLabels';
-import { Screen, SkeletonRow, Text, useTheme } from '@/shared/ui';
+import { HeaderButton, Screen, SkeletonRow, Text, useTheme } from '@/shared/ui';
 import { usePullRefresh } from '@/shared/hooks/usePullRefresh';
 import { useReminderSheet } from '@/shared/quickAdd/reminderSheetStore';
 
@@ -24,7 +25,7 @@ type Item =
 /**
  * Home › Reminders (06-mobile.md, M105, M114): one list of everything that will ring, reminders (D110) and tasks' reminders
  * alike: first the reminders that rang on an earlier day and aren't done (Rang, in amber), then every upcoming one, soonest
- * first, under a heading per day (Today, Tomorrow, then the date); no cutoff (Home counts the next 7 days). Each row: the
+ * first, under a heading per day (Today, Tomorrow, then the date); no cutoff, as Home counts them (D130). The + opens a new reminder (M162). Each row: the
  * time (or Snoozed until), the title, a task's list; a reminder opens the Reminder sheet, a task its Task detail. 20 at a
  * time as the list scrolls (GET /me/reminders, keyset).
  */
@@ -40,6 +41,10 @@ export function RemindersScreen() {
   const lists = new Map((taskLists.data ?? []).map((c) => [c.id, c]));
   const reminders = pages.data?.pages.flatMap((p) => p.items) ?? [];
   const refreshControl = usePullRefresh(pages, taskLists);
+  // No •••: nothing here acts on several reminders at once.
+  useLayoutEffect(() => {
+    navigation.setOptions({ headerRight: () => <HeaderButton icon="plus" label={t('reminders.new')} onPress={() => useReminderSheet.getState().show()} /> });
+  }, [navigation, t]);
 
   const items: Item[] = [{ type: 'header', key: 'header' }];
   let day = '';

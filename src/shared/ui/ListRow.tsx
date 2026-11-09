@@ -11,7 +11,7 @@ export interface ListRowProps {
   label: string;
   /** Left of the label, 24 pt wide so labels line up. */
   icon?: ReactNode;
-  /** Right-aligned value, e.g. "Inbox" or "None". */
+  /** Right-aligned value, e.g. "Personal" or "None". */
   value?: ReactNode;
   /** Shown under the label (up to two lines), e.g. a notes preview; replaces `value`. */
   detail?: string;

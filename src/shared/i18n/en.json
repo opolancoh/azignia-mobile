@@ -266,8 +266,9 @@
     "ownersList": "{{name}}’s list",
     "listEmpty": "Nothing open here",
     "listEmptyBody": "Add one below.",
-    "addTask": "Add a task",
     "addTaskTo": "Add a task to {{name}}",
+    "addImportant": "Add an important task",
+    "assignTask": "Assign a task",
     "completedToast": "Completed “{{title}}”",
     "listAllDone": "All done",
     "sort": {
@@ -549,6 +550,8 @@
   },
   "dates": {
     "today": "Today",
+    "previous": "Previous",
+    "next": "Next",
     "tomorrow": "Tomorrow",
     "yesterday": "Yesterday"
   },
@@ -594,7 +597,6 @@
     "delete": "Delete reminder",
     "deleteTitle": "Delete this reminder?",
     "deleteBody": "It goes to Recently Deleted.",
-    "repeatHint": "On the reminder's day and time. To repeat on another day, change Remind me. Done moves it to the next one; a missed one never piles up.",
     "rang": "Rang {{when}}",
     "snoozed": "Snoozed until {{time}}",
     "snooze": "Snooze",
@@ -603,16 +605,35 @@
     "tomorrowMorning": "Tomorrow, 9:00",
     "done": "Done",
     "rangHeading": "Rang",
-    "clearRepeat": "Remove repeat",
     "setTime": "Set time",
     "onDueDate": "On its due date",
     "tonight": "Tonight",
-    "repeats": "Repeats"
+    "repeats": "Repeats",
+    "other": "Other…",
+    "often": { "once": "Once", "daily": "Daily", "monthly": "Monthly", "yearly": "Yearly" },
+    "rule": {
+      "once": "{{date}}, {{time}}",
+      "daily": "Every day, {{time}}",
+      "weekdays": "Weekdays, {{time}}",
+      "weekends": "Weekends, {{time}}",
+      "days": "Every {{days}}, {{time}}",
+      "monthly_ordinal_one": "Every month on the {{count}}st, {{time}}",
+      "monthly_ordinal_two": "Every month on the {{count}}nd, {{time}}",
+      "monthly_ordinal_few": "Every month on the {{count}}rd, {{time}}",
+      "monthly_ordinal_other": "Every month on the {{count}}th, {{time}}",
+      "yearly": "Every year on {{date}}, {{time}}",
+      "first": "{{rule}} · first {{date}}",
+      "past": "Reminders can’t be in the past. Pick a later time.",
+      "noDays": "Pick at least one day.",
+      "shortMonths": "In shorter months, on their last day.",
+      "onDay": "On day",
+      "days": "Days",
+      "everyDay": "Every day",
+      "clearDays": "Clear",
+      "today": "Today"
+    }
   },
   "wheels": {
-    "day": "Day",
-    "month": "Month",
-    "year": "Year",
     "hour": "Hour",
     "minute": "Minute",
     "period": "AM or PM",
@@ -670,7 +691,6 @@
     "reopen": "Reopen",
     "important": "Important",
     "clearDue": "Remove due date",
-    "clearRepeat": "Stop repeating",
     "overdue": "{{date}} · overdue",
     "skip": "Skip this one · next {{date}}",
     "skipped": "Skipped. Next: {{date}}",
@@ -757,8 +777,7 @@
   "todayList": {
     "title": {
       "requests": "Requests",
-      "overdue": "Overdue",
-      "today": "Today"
+      "overdue": "Overdue"
     },
     "loadingMore": "Loading more",
     "allShown": "All {{count}} shown",

@@ -8,7 +8,8 @@ import { addDays, formatLocalDate, formatLocalTime, nextMonday } from '@/core/da
 import { earliestReminder, quickReminders, reminderPresets, type ReminderAt } from '@/core/dates/reminders';
 import type { LocalDate, LocalTime } from '@/core/types';
 import { useDateLabels } from '@/shared/hooks/useDateLabels';
-import { DateWheel, DockedAction, ListRow, SectionLabel, Text, TimeWheel, useTheme, warnHaptic } from '@/shared/ui';
+import { useDateGridLabels } from '@/shared/hooks/useDateGridLabels';
+import { DateGrid, DockedAction, ListRow, SectionLabel, Text, TimeWheel, useTheme, warnHaptic } from '@/shared/ui';
 
 /** A date, and a time for a reminder. */
 interface When {
@@ -40,9 +41,9 @@ const same = (a: When | null, b: When | null) => !!a && !!b && a.date === b.date
 const DAY = { weekday: 'short', month: 'short', day: 'numeric' } as const;
 
 /**
- * Every date picker in the app (M122): quick choices as rows, then Custom with a Date row (and Time for a reminder)
- * that opens its wheel below, one at a time, then a docked Set. The wheels' value stays here until Set; ‹, Cancel or a
- * tap outside drops it.
+ * Every date picker in the app (M122, M164): quick choices as rows, then Custom with the calendar (M163's; a due date
+ * can be late, so past days stay open) and, for a reminder, a Time row that opens its wheel, then a docked Set. What's
+ * picked stays here until Set; ‹, Cancel or a tap outside drops it.
  */
 export function DatePicker(props: DatePickerProps) {
   const { clear } = props;
@@ -59,18 +60,18 @@ export function DatePicker(props: DatePickerProps) {
   const labels = useDateLabels(today);
   const withTime = start.time !== undefined;
 
-  const [open, setOpen] = useState<'date' | 'time' | null>(() => (value && !choices.some((c) => same(c.value, value)) ? 'date' : null));
+  const gridLabels = useDateGridLabels();
+  const [timeOpen, setTimeOpen] = useState(false);
   const [picked, setPicked] = useState<When | null>(null);
   const shown = picked ?? value ?? start;
   const valueColor = picked || value ? 'accent' : 'ink2';
   const [tooEarly, setTooEarly] = useState(false);
-  const toggle = (which: 'date' | 'time') => setOpen((o) => (o === which ? null : which));
   const turn = (w: When) => {
     setPicked(w);
     setTooEarly(false);
     onChange?.(w);
   };
-  // The wheels take any date; only a reminder in the past is refused, on Set, saying why (M122).
+  // Only a reminder in the past is refused, on Set, saying why (M122).
   const set = () => {
     if (earliest && (shown.date < earliest.date || (shown.date === earliest.date && shown.time! < earliest.time))) {
       setTooEarly(true);
@@ -100,32 +101,19 @@ export function DatePicker(props: DatePickerProps) {
         );
       })}
       <SectionLabel style={{ marginTop: space.xxl }}>{t('dueDate.customSection')}</SectionLabel>
-      <ListRow
-        label={t('dueDate.date')}
-        icon={<Feather name="calendar" size={20} color={colors.ink3} />}
-        value={<Text variant="body" color={valueColor}>{formatLocalDate(shown.date, locale, DAY)}</Text>}
-        onPress={() => toggle('date')}
-        divider={withTime ? open !== 'date' : false}
-      />
-      {open === 'date' && (
-        <DateWheel
-          value={shown.date}
-          onChange={(date) => turn({ ...shown, date })}
-          locale={locale}
-          fromYear={Number(today.slice(0, 4))}
-          labels={{ day: t('wheels.day'), month: t('wheels.month'), year: t('wheels.year') }}
-        />
-      )}
+      <DateGrid value={picked || value ? shown.date : null} min={today} past={!earliest} locale={locale} labels={gridLabels} onPick={(date) => turn({ ...shown, date })} />
       {withTime && (
-        <ListRow
-          label={t('reminders.time')}
-          icon={<Feather name="clock" size={20} color={colors.ink3} />}
-          value={<Text variant="body" color={valueColor}>{formatLocalTime(shown.time!, locale)}</Text>}
-          onPress={() => toggle('time')}
-          divider={false}
-        />
+        <View style={{ marginTop: space.md }}>
+          <ListRow
+            label={t('reminders.time')}
+            icon={<Feather name="clock" size={20} color={colors.ink3} />}
+            value={<Text variant="body" color={valueColor}>{formatLocalTime(shown.time!, locale)}</Text>}
+            onPress={() => setTimeOpen(!timeOpen)}
+            divider={false}
+          />
+        </View>
       )}
-      {open === 'time' && (
+      {withTime && timeOpen && (
         <TimeWheel
           value={shown.time!}
           onChange={(time) => turn({ ...shown, time })}

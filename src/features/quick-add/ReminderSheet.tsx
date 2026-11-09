@@ -1,38 +1,39 @@
 import { Feather } from '@expo/vector-icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Keyboard, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Keyboard, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
-import { formatShortTime, nowIn } from '@/core/dates/localDate';
-import { quickReminders, sameReminder, type ReminderAt } from '@/core/dates/reminders';
+import { addDays, formatShortTime, nowIn } from '@/core/dates/localDate';
+import { firstRing, repeatBodyOf, ruleOf, type ReminderRule } from '@/core/dates/reminderRule';
+import { quickReminders } from '@/core/dates/reminders';
+import type { LocalDate, LocalTime } from '@/core/types';
 import { isReadable } from '@/core/validation/rules';
 import { newTaskId, useCreateTask, useDeleteTask, useReminderActions } from '@/data/tasks/mutations';
 import { useTask } from '@/data/tasks/queries';
-import { taskLimits, type Repeat, type RepeatPattern, type Task } from '@/data/tasks/types';
+import { taskLimits, type Task } from '@/data/tasks/types';
 import { useMe } from '@/data/tenancy/queries';
-import { DatePicker, ReminderIcon, RepeatPicker } from '@/shared/components';
-import { useDateLabels } from '@/shared/hooks/useDateLabels';
-import { useRepeatText } from '@/shared/hooks/useRepeatText';
+import { ReminderIcon } from '@/shared/components';
+import { useReminderText } from '@/shared/hooks/useReminderText';
 import { useReminderSheet } from '@/shared/quickAdd/reminderSheetStore';
-import { ClearButton, confirm, ListRow, Sheet, SkeletonRow, Text, useTheme, useToast, warnHaptic, type SheetProps } from '@/shared/ui';
+import { Capsules, ClearButton, confirm, ListRow, SectionLabel, Sheet, SkeletonRow, Text, useTheme, useToast, warnHaptic, type SheetProps } from '@/shared/ui';
 
 import { NotesPage } from './NotesPage';
+import { RemindMePage } from './RemindMePage';
 
-type Page = 'form' | 'when' | 'repeat' | 'notes';
+type Page = 'form' | 'when' | 'notes';
 
 interface Draft {
   title: string;
   notes: string;
-  at: ReminderAt | null;
-  repeat: Repeat | null;
+  rule: ReminderRule | null;
 }
 
-const plain = (pattern: RepeatPattern): Repeat => ({ pattern, interval: 1, mode: 'fromDueDate' });
+const once = (date: LocalDate, time: LocalTime): ReminderRule => ruleOf({ date, time }, null);
 
 /**
- * The Reminder sheet (06-mobile.md, M114, D110): "remind me to X at Y". A title, one-line capsules for the time (In 1
- * hour, 6 PM or 9 PM, Tomorrow 9 AM), Remind me (the custom date and time, M112's docked Set), Repeat (on the reminder's day) and Notes;
- * nothing else. From the +'s Reminder it adds one, shown at once (M100); from a reminder's row it edits it, with Make it a
+ * The Reminder sheet (06-mobile.md, M114, M163, D110): "remind me to X at Y". A title, Remind me as one choice in
+ * capsules (In 1 hour, 6 PM or 9 PM, Tomorrow 9 AM, then Other…, which opens the Remind me page and then shows the
+ * rule) and Notes; nothing else. From the +'s Reminder it adds one, shown at once (M100); from a reminder's row it edits it, with Make it a
  * task and Delete.
  */
 export function ReminderSheet() {
@@ -56,34 +57,32 @@ function EditReminder({ taskId }: { taskId: string }) {
 
 function ReminderForm({ task }: { task?: Task }) {
   const { t, i18n } = useTranslation();
-  const { colors, radius, space, type } = useTheme();
+  const { colors, space, type } = useTheme();
   const open = useReminderSheet((s) => s.open);
   const hide = useReminderSheet((s) => s.hide);
   const me = useMe().data;
   const create = useCreateTask();
   const actions = useReminderActions();
   const remove = useDeleteTask();
-  const { describe } = useRepeatText();
 
   const [now, setNow] = useState(() => (me ? nowIn(me.timeZone) : null));
   if (!now && me) setNow(nowIn(me.timeZone));
   const start: Draft = {
     title: task?.title ?? '',
     notes: task?.notes ?? '',
-    at: task?.reminder ? { date: task.reminder.date, time: task.reminder.time.slice(0, 5) } : null,
-    repeat: task?.repeat ?? null,
+    rule: task?.reminder
+      ? ruleOf({ date: task.reminder.date, time: task.reminder.time.slice(0, 5) }, task.repeat)
+      : null,
   };
   const [draft, setDraft] = useState<Draft>(start);
   const [page, setPage] = useState<Page>('form');
   const [beforePage, setBeforePage] = useState<Draft>(draft);
   const update = (changes: Partial<Draft>) => setDraft((d) => ({ ...d, ...changes }));
-  const labels = useDateLabels(now?.date);
+  const { describe } = useReminderText(now?.date);
 
   const title = draft.title.trim();
   const [noTime, setNoTime] = useState(false);
-  const [unreadable, setUnreadable] = useState(false);   // shown until the title has a letter, number or emoji (M124)   // Add was tapped with no time: When? says so (M123)
-  const when = (at: ReminderAt) => `${labels.day(at.date)}, ${labels.time(at.time)}`;
-  const repeatDay = draft.at?.date ?? now?.date;
+  const [unreadable, setUnreadable] = useState(false);   // shown until the title has a letter, number or emoji (M124)
 
   function submit() {
     if (!title) return;
@@ -92,24 +91,26 @@ function ReminderForm({ task }: { task?: Task }) {
       warnHaptic();
       return;
     }
-    if (!draft.at) {
+    const rule = draft.rule;
+    if (!rule) {
       setNoTime(true);
       warnHaptic();
       return;
     }
-    const repeat = draft.repeat ? { pattern: draft.repeat.pattern, interval: draft.repeat.interval, daysOfWeek: draft.repeat.daysOfWeek ?? undefined, dayOfMonth: draft.repeat.dayOfMonth ?? undefined, mode: draft.repeat.mode } : undefined;
+    // A repeating rule's first ring is counted again: time may have passed since Set.
+    const date = (rule.often !== 'once' && me && firstRing(rule, nowIn(me.timeZone))) || rule.date;
+    const repeat = repeatBodyOf(rule);
     if (!task) {
-      create.mutate({ id: newTaskId(), body: { kind: 'reminder', title, notes: draft.notes.trim() || undefined, reminderDate: draft.at.date, reminderTime: draft.at.time, repeat } });
+      create.mutate({ id: newTaskId(), body: { kind: 'reminder', title, notes: draft.notes.trim() || undefined, reminderDate: date, reminderTime: rule.time, repeat: repeat ?? undefined } });
       useToast.getState().show({ message: t('reminders.added') });
     } else {
-      const moved = !sameReminder(draft.at, start.at);
+      const changed = JSON.stringify(rule) !== JSON.stringify(start.rule);
       actions.save.mutate({
         task,
         body: {
           ...(title !== task.title ? { title } : {}),
           ...(draft.notes.trim() !== (task.notes ?? '') ? { notes: draft.notes.trim() || null } : {}),
-          ...(moved ? { reminder: { date: draft.at.date, time: draft.at.time } } : {}),
-          ...(draft.repeat !== start.repeat ? { repeat: repeat ?? null } : {}),
+          ...(changed ? { reminder: { date, time: rule.time }, repeat } : {}),
         },
       });
     }
@@ -138,7 +139,9 @@ function ReminderForm({ task }: { task?: Task }) {
     update(changes);
     setPage('form');
   };
-  const titles: Record<Exclude<Page, 'form'>, string> = { when: t('reminders.remindMe'), repeat: t('taskDetail.fields.repeat'), notes: t('quickAdd.fields.notes') };
+  const titles: Record<Exclude<Page, 'form'>, string> = { when: t('reminders.remindMe'), notes: t('quickAdd.fields.notes') };
+  const quick = now ? quickReminders(now, true) : [];
+  const picked = draft.rule && (quick.find(({ at }) => draft.rule!.often === 'once' && at.date === draft.rule!.date && at.time === draft.rule!.time)?.id ?? 'other');
   const header: Pick<SheetProps, 'title' | 'left' | 'right'> =
     page === 'form'
       ? { title: t(task ? 'reminders.edit' : 'reminders.new'), left: { label: t('quickAdd.cancel'), onPress: hide }, right: { label: t(task ? 'common.save' : 'quickAdd.submit'), emphasis: true, disabled: !title, onPress: submit } }
@@ -167,47 +170,33 @@ function ReminderForm({ task }: { task?: Task }) {
             {draft.title.length > 0 && <ClearButton size={20} onPress={() => update({ title: '' })} accessibilityLabel={t('quickAdd.clearTitle')} style={styles.clear} />}
           </View>
           {unreadable && !isReadable(title) && <Text variant="footnote" color="danger" accessibilityLiveRegion="polite" style={{ marginBottom: space.sm }}>{t('common.unreadable')}</Text>}
+          <SectionLabel>{t('reminders.remindMe')}</SectionLabel>
           {now && (
-            // One-line capsules (the hub's option A, no icons): "In 1 hour", "6 PM", "Tomorrow 9 AM"; the picked one solid.
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: space.xs, paddingBottom: space.md }}>
-              {quickReminders(now, true).map(({ id, at }) => {
-                const on = sameReminder(at, draft.at);
-                const time = formatShortTime(at.time, i18n.language);
-                const label = id === 'inAnHour' ? t('reminders.inAnHour') : id === 'tomorrow' ? `${t('reminders.tomorrow')} ${time}` : time;
-                return (
-                  <Pressable
-                    key={id}
-                    onPress={() => update({ at })}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${t(`reminders.${id}`)}, ${labels.time(at.time)}`}
-                    accessibilityState={{ selected: on }}
-                    style={[styles.chip, { borderRadius: radius.pill, paddingHorizontal: space.md, backgroundColor: on ? colors.accent : colors.surface2 }]}
-                  >
-                    <Text variant="subhead" style={{ fontWeight: '600', color: on ? colors.onAccent : colors.ink }}>{label}</Text>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
+            <Capsules
+              accessibilityLabel={t('reminders.remindMe')}
+              value={picked}
+              onPick={(id) => {
+                const at = quick.find((q) => q.id === id)?.at;
+                if (at) update({ rule: once(at.date, at.time) });
+                else openPage('when');
+              }}
+              options={[
+                ...quick.map(({ id, at }) => {
+                  const time = formatShortTime(at.time, i18n.language);
+                  return { value: id as string, label: id === 'inAnHour' ? t('reminders.inAnHour') : id === 'tomorrow' ? `${t('reminders.tomorrow')} ${time}` : time };
+                }),
+                {
+                  value: 'other',
+                  label: picked === 'other' && draft.rule ? describe(draft.rule) : t('reminders.other'),
+                  icon: (color: string) => <ReminderIcon color={color} size={15} />,
+                },
+              ]}
+            />
           )}
-          <View style={[styles.divider, { backgroundColor: colors.line }]} />
-          <ListRow
-            label={t('reminders.remindMe')}
-            icon={<ReminderIcon color={draft.at ? colors.accent : colors.ink3} />}
-            value={<Text variant="bodyMedium" color={draft.at ? 'accent' : noTime ? 'danger' : 'ink3'}>{draft.at ? when(draft.at) : t('reminders.pickTime')}</Text>}
-            onPress={() => openPage('when')}
-            divider={!(noTime && !draft.at)}
-          />
-          {noTime && !draft.at && (
-            <Text variant="footnote" color="danger" accessibilityLiveRegion="polite" style={{ marginBottom: space.sm }}>{t('reminders.needsTime')}</Text>
+          {noTime && !draft.rule && (
+            <Text variant="footnote" color="danger" accessibilityLiveRegion="polite" style={{ marginTop: space.sm }}>{t('reminders.needsTime')}</Text>
           )}
-          <ListRow
-            label={t('taskDetail.fields.repeat')}
-            icon={<Feather name="repeat" size={20} color={draft.repeat ? colors.accent : colors.ink3} />}
-            value={<Text variant="bodyMedium" color={draft.repeat ? 'accent' : 'ink3'} numberOfLines={1}>{draft.repeat ? describe(draft.repeat, repeatDay) : t('repeat.never')}</Text>}
-            onPress={() => openPage('repeat')}
-            onClear={draft.repeat ? () => update({ repeat: null }) : undefined}
-            clearLabel={t('reminders.clearRepeat')}
-          />
+          <View style={[styles.divider, { backgroundColor: colors.line, marginTop: space.md }]} />
           <ListRow
             label={t('quickAdd.fields.notes')}
             icon={<Feather name="align-left" size={20} color={draft.notes.trim() ? colors.accent : colors.ink3} />}
@@ -222,13 +211,7 @@ function ReminderForm({ task }: { task?: Task }) {
         </ScrollView>
       )}
 
-      {page === 'when' && now && (
-        <DatePicker kind="reminder" now={now} forReminder value={draft.at} onPick={(at) => pick({ at })} onSet={(at) => pick({ at })} />
-      )}
-
-      {page === 'repeat' && repeatDay && (
-        <RepeatPicker value={draft.repeat} due={repeatDay} hint={t('reminders.repeatHint')} onPick={(pattern) => pick({ repeat: pattern ? plain(pattern) : null })} />
-      )}
+      {page === 'when' && now && <RemindMePage start={draft.rule ?? once(addDays(now.date, 1), '09:00')} now={now} onSet={(rule) => pick({ rule })} />}
 
       {page === 'notes' && <NotesPage value={draft.notes} onChange={(notes) => update({ notes })} />}
     </Sheet>
@@ -241,6 +224,5 @@ const styles = StyleSheet.create({
   title: { flex: 1, paddingTop: 8, paddingBottom: 12, paddingHorizontal: 0 },
   titleRow: { flexDirection: 'row', alignItems: 'center' },
   clear: { marginVertical: 0 },
-  chip: { paddingVertical: 7 },
   divider: { height: StyleSheet.hairlineWidth },
 });

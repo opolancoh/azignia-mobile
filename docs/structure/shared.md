@@ -7,11 +7,12 @@ What several features use: the design system, the session and translations.
 ```
 src/shared/
 ├── ui/                    The design system; import from '@/shared/ui'
-│   ├── Text  Button  TextField  Notice  RuleCheck  Logo  Screen  Sheet  ListRow
+│   ├── Text  Button  TextField  Notice  RuleCheck  Logo  Screen  Sheet  HeaderButton  ListRow
 │   ├── ClearButton  SectionLabel  Segmented  ColorDot  SearchField  Toast  confirm  ActionSheet  LineIcon  Skeleton  Pill  TextButton
 │   ├── useDelayedFlag.ts  The 300 ms before a busy control shows its spinner (M56)
 │   ├── useKeyboardHeight.ts  The keyboard's height as a shared value, following every frame change, any keyboard (M120); Sheet and Screen use it
-│   ├── WheelColumn  DateWheel  TimeWheel   Wheel pickers
+│   ├── WheelColumn  TimeWheel   Wheel pickers
+│   ├── Capsules  PickGrid  DateGrid   One choice as capsules; cells in columns; a month to pick a day in
 │   ├── theme.tsx          ThemeProvider, useTheme()
 │   ├── tokens.ts          Spacing, radius, type scale, fonts
 │   └── palettes/          One JSON file per palette; active.json names the one in use
@@ -61,7 +62,8 @@ src/shared/
 ├── hooks/
 │   ├── useDateLabels.ts   "Today", "Tomorrow", "Wed, Oct 7"; reminder text
 │   ├── useListKind.ts     a list's kind: Private, Shared or Team · Family
-│   ├── useRepeatText.ts   "Weekly on Monday", "Every 2 weeks on Mon, Thu" (Task detail, the Reminder sheet)
+│   ├── useRepeatText.ts   "Weekly on Monday", "Every 2 weeks on Mon, Thu" (Task detail, rows)
+│   ├── useReminderText.ts   A reminder's rule: "Weekdays, 8:00 AM", "Every month on the 15th, 3:00 PM" (M163)
 │   ├── usePullRefresh.tsx  Pull to refresh on every list screen
 │   └── foldedListsStore.ts  The lists (and Home's views) whose Completed the user folded, per user, on the device (M63, M105)
 └── i18n/
@@ -86,6 +88,7 @@ Knows nothing about tasks; takes variants, not colors (`<Button variant="primary
 | `Logo` | The Azignia mark and name |
 | `Screen` | Every screen's root: background, safe areas, side padding, optional scrolling (`scrollRef` to scroll it, e.g. to an error at the top), which ends right above the keyboard on the UI thread; `footer` (with `scroll`): docked under the content, above the keyboard (Task detail's comment field, M82) |
 | `Sheet` | The large size by default ([M28](../../../azignia-docs/design/clients/apps/06-mobile.md#decisions)): its top just below the status bar, never resized by typing or filtering; `size="fit"` only for Quick add's form (M29). A bottom sheet over the whole app: optional title, left and right actions (text, an icon, or both), an optional `footer` kept above the keyboard; dismissed by tapping outside (`onBackdropPress`) or Android's back. An overlay, not a native Modal: mount it at the app root, after the navigator. Animates and follows the keyboard on the UI thread (Reanimated, `useAnimatedKeyboard`). A header action can be `busy` (a small spinner after 300 ms, M27, M56) |
+| `HeaderButton` | An accent icon in a screen's header with a 44-point target: a list's + before its ••• (M162) |
 | `ListRow` | A settings-style row: icon, label, value or a two-line detail, chevron, check mark or ✕ to clear; a divider below; `busy` while saving what the tap chose (a spinner in the chevron's place, M56) |
 | `confirm` | `await confirm({ title, message, confirmLabel, cancelLabel })`: an action sheet on iOS, an alert on Android. **Every delete asks through it**, and so does discarding edits. `chooseAction({ title, actions, cancelLabel })`: a native menu of actions for one thing (Browse's long press and •••); resolves the index or null |
 | `inform` | `inform(title, message, okLabel)`: an alert with one button that explains something (the List page's ⓘ, M111) |
@@ -105,7 +108,9 @@ Knows nothing about tasks; takes variants, not colors (`<Button variant="primary
 | `LineIcon` | `<LineIcon name color size? />`: an icon Feather lacks, drawn with desktop's Lucide paths (react-native-svg) so both apps match: `listChecks` (Edit multiple tasks), `arrowUpDown` (Sort), `circleCheck` (Clear completed). An action's `icon: { line }` uses it |
 | `SearchField` | A rounded search box with ✕; takes its placeholder and clear label as props; `busy` spins a ring in place of the magnifier |
 | `DockedAction` | A sheet page's one action docked under its scrolling content: a hairline, then a full-width accent button with the label and what it applies on a second line (Set due date, Set reminder; M112) |
-| `DateWheel` | Day, month name, year (that order in every language); keeps the day inside shorter months; any date (M122); a past value shows with its own year; value `"2026-09-30"` |
+| `Capsules` | One choice among a few as rounded capsules, the picked one solid; `layout` wrap, grow (one line that fills the width, scrolling only when the words don't fit) or scroll; an optional icon (M114, M163) |
+| `PickGrid` | Cells in equal columns (`across`), picked solid, `multiple` for toggles; `look` cell (grey fill: 1–31, months), plain (a calendar's days, the picked one in a circle, today accent) or round (days of the week) (M163) |
+| `DateGrid` | A month, Monday first, ‹ ›; its title opens the year's months (‹ › by year), Today goes back; days before `min` off unless `past`; `yearless` for a date every year: no year, today or weekdays (M163) |
 | `TimeWheel` | Hour, minute (5-minute steps, M122; a value between steps, 09:12, gets its own row), AM/PM when the locale uses it; any time; value always 24-hour `"09:00"` |
 
 **Colors live only in `palettes/`** ([M10](../../../azignia-docs/design/clients/apps/06-mobile.md#decisions)): `azure.json` (light and dark), checked against `PaletteColors` in `types.ts`, which also lists the contrast minimums. `useTheme()` gives the active palette, light or dark from the OS. Lint rejects color literals anywhere else.
@@ -129,7 +134,7 @@ May use `data` types and `shared/ui`; knows tasks, tags, lists.
 | `CheckCircle`, `useTaskCheck`, `useTaskSaving`, `easeNextLayout` | A task's round checkbox (M75, option A): a tap eases the list and moves the task at once (`moveTask`); while it saves the circle is a spinner and the whole row takes no taps (`useTaskSaving`), then the check pops back. Used by `TaskRow`, Home's rows, Completed rows, search and Task detail (`size` 28): every place a task is completed or reopened |
 | `TaskOrigin` | Where a task comes from in a meta line: its list, or "From Olga" for a task seen only as its assignee (D70) |
 | `TaskListPicker` | The List page (M111): a search, Recent (the last 3 picked, `useRecentLists` on the device), then All lists (an ⓘ explains the kinds of lists, `inform`), Personal first, then private, shared and team lists, each saying what it is (Private, Shared, Team · name); the chosen one checked; a tap picks (Quick add, task detail); `note` under the search for a narrowed set; skeleton rows while `loading` |
-| `DatePicker` | Every date picker (M122): `kind="due"` (Today, Tomorrow, Next week) or `kind="reminder"` (a task's four presets and "Only you get it"; a reminder's own with `forReminder`, M114). The wheels take any date; a reminder before the next 5 minutes (M95, M122) is refused on Set with a red line saying from when; quick choices as rows (`onPick`), then Custom: Date (and Time) rows opening their wheel, one at a time, and a docked Set (`onSet`). The wheels' value stays inside until Set. Without `onSet` (a form whose Save confirms: Hold's Until) it reports through `onChange`. `clear` adds a red last button where the caller has no ✕ (Bulk, Hold's Until). Opens with the set value checked, a value that isn't a quick choice with its date wheel open |
+| `DatePicker` | Every date picker (M122): `kind="due"` (Today, Tomorrow, Next week) or `kind="reminder"` (a task's four presets and "Only you get it"; a reminder's own with `forReminder`, M114). A due date takes any day, past ones too; a reminder before the next 5 minutes (M95, M122) is refused on Set with a red line saying from when; quick choices as rows (`onPick`), then Custom: the calendar (`DateGrid`, M164) and, for a reminder, a Time row opening its wheel, and a docked Set (`onSet`). What's picked stays inside until Set. Without `onSet` (a form whose Save confirms: Hold's Until) it reports through `onChange`. `clear` adds a red last button where the caller has no ✕ (Bulk, Hold's Until). Opens with the set value checked, or on its day in the calendar |
 | `TagPicker` | Search or create, picked tags, all tags last used first ([M16](../../../azignia-docs/design/clients/apps/06-mobile.md#decisions)) |
 | `TagsRow` | A form's Tags row: the picked tags as colored chips, ✕ to clear |
 | `RepeatPicker` | Never, then Daily, Weekdays, Weekly, Monthly, Yearly on a date (a task's due date, a reminder's date, M114); `hint` for the reminder's note. Text from `shared/hooks/useRepeatText` |
@@ -147,6 +152,7 @@ May use `data` types and `shared/ui`; knows tasks, tags, lists.
 |---|---|
 | `useDateLabels(today)` | `day(date)`: "Today", "Tomorrow" or "Wed, Oct 7"; `reminder(at)`: "Wed, 9:00 AM"; `time("09:00")`: "9:00 AM", in the app's language |
 | `useListKind()` | `(list)` → "Private", "Shared" or "Team · Family" (nothing for Personal): the List picker and a list's top line (M130) |
+| `useReminderText(today)` | `describe(rule)`: a reminder's whole rule with its time; `dayName(d, width)` (M163). The rule itself, its first ring and its API repeat: `core/dates/reminderRule.ts` |
 | `useRepeatText()` | `option(pattern, date)`: "Weekly on Monday"; `describe(repeat, date)`: any rule, "Every 2 weeks on Mon, Thu" |
 | `usePullRefresh(...queries)` | Every list screen's `refreshControl`: a pull refetches the screen's queries (those enabled) |
 | `useFoldedLists` | Whether a list's Completed is folded (open by default), per user, on the device: a task list by id, Home's views by name (`today`, `important`, `assigned`, `assignedBy`) (M63, M105) |

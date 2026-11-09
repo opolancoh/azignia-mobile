@@ -71,10 +71,12 @@ function QuickAddForm({ onOpenTask }: { onOpenTask(taskId: string): void }) {
   const startTitle = useQuickAdd((s) => s.title);
   const startDue = useQuickAdd((s) => s.dueDate);
   const startList = useQuickAdd((s) => s.taskListId);
-  const [draft, setDraft] = useState<Draft>(() => ({ ...EMPTY, title: startTitle ?? '', dueDate: startDue, taskListId: startList }));
-  const [page, setPage] = useState<Page>('form');
+  const startImportant = useQuickAdd((s) => s.important);
+  const startAssign = useQuickAdd((s) => s.assign);
+  const [draft, setDraft] = useState<Draft>(() => ({ ...EMPTY, title: startTitle ?? '', dueDate: startDue, taskListId: startList, isImportant: !!startImportant }));
+  const [page, setPage] = useState<Page>(startAssign ? 'person' : 'form');
   // The title has the keyboard at once (M104); once a page has opened, coming back doesn't raise it again.
-  const [focusTitle, setFocusTitle] = useState(true);
+  const [focusTitle, setFocusTitle] = useState(!startAssign);
   const titleInput = useRef<TextInputInstance>(null);
   const [unreadable, setUnreadable] = useState(false);   // shown until the title has a letter, number or emoji (M124)
   const [beforePage, setBeforePage] = useState<Draft>(draft);   // the draft when a page opened: tapping outside restores it
@@ -251,7 +253,7 @@ function QuickAddForm({ onOpenTask }: { onOpenTask(taskId: string): void }) {
               <ListRow
                 label={t('quickAdd.fields.taskList')}
                 icon={<TaskListIcon taskList={taskList ?? INBOX} />}
-                value={<Text variant="bodyMedium" color="accent">{taskList?.name ?? t('taskLists.inbox')}</Text>}
+                value={<Text variant="bodyMedium" color="accent">{!taskList || taskList.isInbox ? t('taskLists.inbox') : taskList.name}</Text>}
                 onPress={() => openPage('taskList')}
               />
             )}

@@ -1,14 +1,17 @@
 export { Button, type ButtonProps } from './Button';
+export { Capsules, type CapsuleOption, type CapsulesProps } from './Capsules';
 export { ClearButton, type ClearButtonProps } from './ClearButton';
 export { ColorDot, faint } from './ColorDot';
 export { ActionSheetHost, chooseAction, type ActionChoice } from './ActionSheet';
 export { confirm, inform, type ConfirmOptions } from './confirm';
 export { askReason, ReasonSheetHost, type AskReasonOptions } from './ReasonSheet';
-export { DateWheel, type DateWheelProps } from './DateWheel';
+export { DateGrid, type DateGridProps } from './DateGrid';
 export { DockedAction, type DockedActionProps } from './DockedAction';
+export { HeaderButton, type HeaderButtonProps } from './HeaderButton';
 export { ListRow, type ListRowProps } from './ListRow';
 export { Logo } from './Logo';
 export { Notice } from './Notice';
+export { PickGrid, type PickCell, type PickGridProps } from './PickGrid';
 export { Pill, type PillProps } from './Pill';
 export { RuleCheck } from './RuleCheck';
 export { Screen, type ScreenProps } from './Screen';

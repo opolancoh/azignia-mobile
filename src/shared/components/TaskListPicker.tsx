@@ -29,8 +29,9 @@ export function TaskListPicker({ taskLists, loading, selectedId, note, onPick }:
   const kind = useListKind();
   if (loading) return <ScrollView>{[60, 45, 70, 50].map((w) => <SkeletonRow key={w} width={w} />)}</ScrollView>;
 
+  const nameOf = (c: TaskList) => (c.isInbox ? t('taskLists.inbox') : c.name);
   const q = text.trim().toLowerCase();
-  const found = q ? taskLists.filter((c) => c.name.toLowerCase().includes(q)) : taskLists;
+  const found = q ? taskLists.filter((c) => nameOf(c).toLowerCase().includes(q)) : taskLists;
   const recent = q ? [] : recentIds.map((id) => taskLists.find((c) => c.id === id)).filter((c): c is TaskList => !!c);
   const rest = found.filter((c) => !recent.includes(c))
     .map((c, i) => ({ c, i }))
@@ -43,7 +44,7 @@ export function TaskListPicker({ taskLists, loading, selectedId, note, onPick }:
   const rows = (list: TaskList[]) => list.map((c, i) => (
     <ListRow
       key={c.id}
-      label={c.name}
+      label={nameOf(c)}
       icon={<TaskListIcon taskList={c} tint="ink3" />}
       detail={kind(c)}
       selected={c.id === selectedId}

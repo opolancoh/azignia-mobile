@@ -5,8 +5,8 @@ import { useTheme } from './theme';
 
 export interface DockedActionProps {
   label: string;
-  /** What the action applies, on a second line (e.g. "Tue, Sep 29, 9:00 AM"). */
-  detail: string;
+  /** What the action applies, on a second line (e.g. "Tue, Sep 29, 9:00 AM"); none when there's nothing to apply yet. */
+  detail?: string;
   onPress(): void;
 }
 
@@ -18,11 +18,11 @@ export function DockedAction({ label, detail, onPress }: DockedActionProps) {
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={`${label}, ${detail}`}
+        accessibilityLabel={detail ? `${label}, ${detail}` : label}
         style={({ pressed }) => [styles.button, { borderRadius: radius.lg, paddingVertical: space.sm, backgroundColor: pressed ? colors.accentPressed : colors.accent }]}
       >
         <Text variant="bodyMedium" color="onAccent">{label}</Text>
-        <Text variant="footnote" color="onAccent">{detail}</Text>
+        {detail && <Text variant="footnote" color="onAccent">{detail}</Text>}
       </Pressable>
     </View>
   );

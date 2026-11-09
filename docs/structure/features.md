@@ -31,9 +31,9 @@ src/features/
 │   ├── assignedByGroupStore.ts Assigned by me's Group by (Person | Status, in •••), per user, on the device (M71, M94)
 │   ├── importantOrderStore.ts Important's Sort (Soonest, By list, Newest, in •••), per user, on the device (M94)
 │   ├── browseSections.ts Groups (Inbox, mine, shared with me, by team), reorder, who may do what
-│   └── components/       AddTaskButton (a list's Add a task, opens Quick add on it, M103), Faces (Avatar), MemberRow (People and See all, M96)
+│   └── components/       Faces (Avatar), MemberRow (People and See all, M96)
 ├── search/         SearchScreen.tsx  SearchRow.tsx  recentSearchesStore.ts
-├── quick-add/      QuickAddSheet.tsx  QuickAddBar.tsx  NotesPage.tsx  AddMenu.tsx  ReminderSheet.tsx (new or edit a reminder, M114; stores in shared/quickAdd)
+├── quick-add/      QuickAddSheet.tsx  QuickAddBar.tsx  NotesPage.tsx  AddMenu.tsx  ReminderSheet.tsx (new or edit a reminder, M114, M163; stores in shared/quickAdd)  RemindMePage.tsx (Other…'s how often, then when, M163)
 └── task/
     ├── TaskDetailScreen.tsx  TaskFieldSheet.tsx
     ├── components/       StepList

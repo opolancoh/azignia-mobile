@@ -16,11 +16,11 @@ import { errorMessage } from '@/shared/i18n/errors';
 import { SelectionAll, SelectionBar, SelectionCancel, SelectionTitle } from '@/shared/selection/SelectionBar';
 import { selectable, useSelectionScope } from '@/shared/selection/selectionStore';
 import { useSessionStore } from '@/shared/session/sessionStore';
-import { ColorDot, listColor, Notice, Screen, Skeleton, SkeletonIcons, SkeletonRow, Text, useTheme, useToast } from '@/shared/ui';
+import { ColorDot, HeaderButton, listColor, Notice, Screen, Skeleton, SkeletonIcons, SkeletonRow, Text, useTheme, useToast } from '@/shared/ui';
+import { useQuickAdd } from '@/shared/quickAdd/quickAddStore';
 import { usePullRefresh } from '@/shared/hooks/usePullRefresh';
 
 import { useBrowseMenus } from './browseMenus';
-import { AddTaskButton } from './components/AddTaskButton';
 import { CompletedRow } from '@/shared/components/CompletedRow';
 import { useFoldedLists } from '@/shared/hooks/foldedListsStore';
 import { useListKind } from '@/shared/hooks/useListKind';
@@ -103,16 +103,17 @@ export function TaskListScreen({ route }: StaticScreenProps<{ taskListId: Id; ba
       gestureEnabled: true,
       headerLeft: undefined,
       headerTitle: () => <BarTitle shown={bar.shown} title={name} line={tasks.data ? t('browse.openShort', { count: tasks.data.total ?? tasks.data.items.length }) : undefined} />,
-      // The list's actions wait for its tasks (M115): Select and the sort act on them.
-      headerRight: !taskList || tasks.isPending
-        ? () => <SkeletonIcons count={1} />
-        : () => (
-            <View style={styles.headerRight}>
+      // + adds at once, opening Quick add on this list (M162); ••• waits for the tasks (M115): Select and the sort act on them.
+      headerRight: () => (
+        <View style={styles.headerRight}>
+          <HeaderButton icon="plus" label={t('browse.addTaskTo', { name })} onPress={() => useQuickAdd.getState().show({ taskListId, onAdded: added })} />
+          {!taskList || tasks.isPending ? <SkeletonIcons count={1} /> : (
               <Pressable onPress={() => listMenu(taskList, () => navigation.goBack(), pickable.length ? () => start() : undefined)} accessibilityRole="button" accessibilityLabel={t('browse.menu.title')} style={styles.more}>
                 <Feather name="more-horizontal" size={22} color={colors.accent} />
               </Pressable>
-            </View>
-          ),
+          )}
+        </View>
+      ),
     });
   });
 
@@ -225,7 +226,7 @@ export function TaskListScreen({ route }: StaticScreenProps<{ taskListId: Id; ba
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ ...bleed.contentContainerStyle, paddingBottom: space.lg }}
       />
-      {selecting ? <SelectionBar /> : <AddTaskButton taskListId={taskListId} listName={taskList ? (taskList.isInbox ? t('browse.inbox') : taskList.name) : ''} onAdded={added} loading={!taskList || tasks.isPending} />}
+      {selecting && <SelectionBar />}
     </Screen>
   );
 }

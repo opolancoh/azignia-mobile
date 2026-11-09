@@ -6,7 +6,7 @@ import type { TaskListRef, UserRef } from '@/data/tasks/types';
 import { ColorDot, listColor, Text, useTheme } from '@/shared/ui';
 
 /**
- * Where a task comes from, in a row's meta line: its list (color dot and name; "Inbox"), or, for a task the user sees only
+ * Where a task comes from, in a row's meta line: its list (color dot and name; Personal for the Inbox), or, for a task the user sees only
  * as its assignee, who gave it ("From Olga", D70): they never see that list's name.
  */
 export function TaskOrigin({ taskList, assignedBy }: { taskList: TaskListRef | null; assignedBy?: UserRef | null }) {

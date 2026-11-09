@@ -266,8 +266,9 @@
     "ownersList": "Lista de {{name}}",
     "listEmpty": "Nada abierto aquí",
     "listEmptyBody": "Añade una abajo.",
-    "addTask": "Añade una tarea",
     "addTaskTo": "Añadir una tarea a {{name}}",
+    "addImportant": "Añadir una tarea importante",
+    "assignTask": "Asignar una tarea",
     "completedToast": "Completada «{{title}}»",
     "listAllDone": "Todo listo",
     "sort": {
@@ -549,6 +550,8 @@
   },
   "dates": {
     "today": "Hoy",
+    "previous": "Anterior",
+    "next": "Siguiente",
     "tomorrow": "Mañana",
     "yesterday": "Ayer"
   },
@@ -594,7 +597,6 @@
     "delete": "Eliminar recordatorio",
     "deleteTitle": "¿Eliminar este recordatorio?",
     "deleteBody": "Va a Eliminados recientemente.",
-    "repeatHint": "El día y la hora del recordatorio. Para repetir otro día, cambia Recordarme. Hecho lo pasa al siguiente; uno perdido nunca se acumula.",
     "rang": "Sonó {{when}}",
     "snoozed": "Pospuesto hasta {{time}}",
     "snooze": "Posponer",
@@ -603,16 +605,32 @@
     "tomorrowMorning": "Mañana, 9:00",
     "done": "Hecho",
     "rangHeading": "Sonaron",
-    "clearRepeat": "Quitar repetición",
     "setTime": "Fijar hora",
     "onDueDate": "En su fecha",
     "tonight": "Esta noche",
-    "repeats": "Se repite"
+    "repeats": "Se repite",
+    "other": "Otro…",
+    "often": { "once": "Una vez", "daily": "Diario", "monthly": "Mensual", "yearly": "Anual" },
+    "rule": {
+      "once": "{{date}}, {{time}}",
+      "daily": "Cada día, {{time}}",
+      "weekdays": "Entre semana, {{time}}",
+      "weekends": "Fines de semana, {{time}}",
+      "days": "Cada {{days}}, {{time}}",
+      "monthly_ordinal_other": "Cada mes el día {{count}}, {{time}}",
+      "yearly": "Cada año el {{date}}, {{time}}",
+      "first": "{{rule}} · primera vez {{date}}",
+      "past": "Los recordatorios no pueden estar en el pasado. Elige una hora posterior.",
+      "noDays": "Elige al menos un día.",
+      "shortMonths": "En los meses más cortos, su último día.",
+      "onDay": "El día",
+      "days": "Días",
+      "everyDay": "Todos los días",
+      "clearDays": "Quitar todos",
+      "today": "Hoy"
+    }
   },
   "wheels": {
-    "day": "Día",
-    "month": "Mes",
-    "year": "Año",
     "hour": "Hora",
     "minute": "Minuto",
     "period": "a. m. o p. m.",
@@ -670,7 +688,6 @@
     "reopen": "Reabrir",
     "important": "Importante",
     "clearDue": "Quitar fecha límite",
-    "clearRepeat": "Dejar de repetir",
     "overdue": "{{date}} · vencida",
     "skip": "Saltar esta · siguiente {{date}}",
     "skipped": "Saltada. Siguiente: {{date}}",
@@ -757,8 +774,7 @@
   "todayList": {
     "title": {
       "requests": "Solicitudes",
-      "overdue": "Atrasadas",
-      "today": "Hoy"
+      "overdue": "Atrasadas"
     },
     "loadingMore": "Cargando más",
     "allShown": "Se muestran las {{count}}",

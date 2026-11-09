@@ -16,7 +16,8 @@ import { Avatar, BarTitle, TaskRow, useBarTitle } from '@/shared/components';
 import { errorMessage } from '@/shared/i18n/errors';
 import { SelectionAll, SelectionBar, SelectionCancel, SelectionTitle } from '@/shared/selection/SelectionBar';
 import { selectable, useSelectionScope } from '@/shared/selection/selectionStore';
-import { chooseAction, ColorDot, listColor, Notice, Screen, Skeleton, SkeletonIcons, SkeletonRow, Text, useTheme } from '@/shared/ui';
+import { chooseAction, ColorDot, HeaderButton, listColor, Notice, Screen, Skeleton, SkeletonIcons, SkeletonRow, Text, useTheme } from '@/shared/ui';
+import { useQuickAdd } from '@/shared/quickAdd/quickAddStore';
 import { usePullRefresh } from '@/shared/hooks/usePullRefresh';
 
 import { defaultGroup, useAllTasksGroup, type AllTasksGroup } from './allTasksGroupStore';
@@ -184,6 +185,9 @@ export function BrowseListScreen({ route }: StaticScreenProps<{ kind: BrowseList
       navigation.setOptions({ headerBackVisible: false, gestureEnabled: false, headerLeft: () => <SelectionCancel />, headerTitle: () => <SelectionTitle />, headerRight: () => <SelectionAll tasks={tasks.filter(selectable)} paged={pages.hasNextPage} /> });
       return;
     }
+    const add = ordered ? { label: t('browse.addImportant'), run: () => useQuickAdd.getState().show({ important: true }) }
+      : given ? { label: t('browse.assignTask'), run: () => useQuickAdd.getState().show({ assign: true }) }
+      : undefined;
     // Select tasks only with open tasks to select; ••• goes when nothing else is in it.
     const onSelect = tasks.some(selectable) ? () => start() : undefined;
     const menu = kind === 'tag' ? (tag ? () => tagMenu(tag, () => navigation.goBack(), onSelect) : undefined) : selects && (onSelect || viewRow) ? () => selectMenu(title, onSelect, viewRow) : undefined;
@@ -193,14 +197,17 @@ export function BrowseListScreen({ route }: StaticScreenProps<{ kind: BrowseList
       gestureEnabled: true,
       headerLeft: undefined,
       headerTitle: () => <BarTitle shown={bar.shown} title={title} line={barLine} />,
-      // ••• acts on the tasks (Select, sort, group): its shape until they load (M115).
-      headerRight: menu && pages.isPending
-        ? () => <SkeletonIcons />
-        : menu
+      // + starts as the view implies (M162): Important on, or Assign to first. ••• acts on the tasks (Select, sort, group): its shape until they load (M115).
+      headerRight: add || menu
         ? () => (
-            <Pressable onPress={menu} accessibilityRole="button" accessibilityLabel={t('browse.menu.title')} style={styles.more}>
-              <Feather name="more-horizontal" size={22} color={colors.accent} />
-            </Pressable>
+            <View style={styles.headerRight}>
+              {add && <HeaderButton icon="plus" label={add.label} onPress={add.run} />}
+              {menu && pages.isPending ? <SkeletonIcons /> : menu ? (
+                <Pressable onPress={menu} accessibilityRole="button" accessibilityLabel={t('browse.menu.title')} style={styles.more}>
+                  <Feather name="more-horizontal" size={22} color={colors.accent} />
+                </Pressable>
+              ) : null}
+            </View>
           )
         : undefined,
     });
@@ -380,6 +387,7 @@ function Heading({ folds, folded, onPress, children }: { folds: boolean; folded:
 const styles = StyleSheet.create({
   heading: { minHeight: 44 },
   fill: { flex: 1 },
+  headerRight: { flexDirection: 'row', alignItems: 'center' },
   more: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -10 },
   group: { flexDirection: 'row', alignItems: 'center', minHeight: 32 },
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: 56 },
