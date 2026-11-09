@@ -192,7 +192,7 @@ function ReminderForm({ task }: { task?: Task }) {
           <ListRow
             label={t('quickAdd.fields.notes')}
             icon={<Feather name="align-left" size={20} color={draft.notes.trim() ? colors.accent : colors.ink3} />}
-            value={<Text variant="bodyMedium" color={draft.notes.trim() ? 'ink' : 'ink3'} numberOfLines={1}>{draft.notes.trim() || t('reminders.none')}</Text>}
+            value={draft.notes.trim() ? <Text variant="bodyMedium" numberOfLines={1}>{draft.notes.trim()}</Text> : undefined}
             onPress={() => openPage('notes')}
             onClear={draft.notes.trim() ? () => update({ notes: '' }) : undefined}
             clearLabel={t('quickAdd.clearNotes')}
