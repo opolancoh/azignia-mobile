@@ -609,7 +609,8 @@
     "onDueDate": "On its due date",
     "tonight": "Tonight",
     "repeats": "Repeats",
-    "other": "Other…",
+    "custom": "Custom",
+    "customHint": "A date, time or repeat",
     "often": { "once": "Once", "daily": "Daily", "monthly": "Monthly", "yearly": "Yearly" },
     "rule": {
       "once": "{{date}}, {{time}}",

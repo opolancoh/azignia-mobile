@@ -609,7 +609,8 @@
     "onDueDate": "En su fecha",
     "tonight": "Esta noche",
     "repeats": "Se repite",
-    "other": "Otro…",
+    "custom": "Personalizado",
+    "customHint": "Una fecha, hora o repetición",
     "often": { "once": "Una vez", "daily": "Diario", "monthly": "Mensual", "yearly": "Anual" },
     "rule": {
       "once": "{{date}}, {{time}}",

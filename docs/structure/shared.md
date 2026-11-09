@@ -109,7 +109,7 @@ Knows nothing about tasks; takes variants, not colors (`<Button variant="primary
 | `SearchField` | A rounded search box with ✕; takes its placeholder and clear label as props; `busy` spins a ring in place of the magnifier |
 | `DockedAction` | A sheet page's one action docked under its scrolling content: a hairline, then a full-width accent button with the label and what it applies on a second line (Set due date, Set reminder; M112) |
 | `Capsules` | One choice among a few as rounded capsules, the picked one solid; `layout` wrap, grow (one line that fills the width, scrolling only when the words don't fit) or scroll; an optional icon (M114, M163) |
-| `PickGrid` | Cells in equal columns (`across`), picked solid, `multiple` for toggles; `look` cell (grey fill: 1–31, months), plain (a calendar's days, the picked one in a circle, today accent) or round (days of the week) (M163) |
+| `PickGrid` | Cells in equal columns (`across`), picked solid, `multiple` for toggles; `look` cell (grey fill: months; with `detail` a two-line tile, Remind me's, M166), plain (a calendar's days, the picked one in a circle, today accent) or round (days of the week) (M163) |
 | `DateGrid` | A month, Monday first, ‹ ›; its title opens the year's months (‹ › by year), Today goes back; days before `min` off unless `past`; `yearless` for a date every year: no year, today or weekdays (M163) |
 | `TimeWheel` | Hour, minute (5-minute steps, M122; a value between steps, 09:12, gets its own row), AM/PM when the locale uses it; any time; value always 24-hour `"09:00"` |
 

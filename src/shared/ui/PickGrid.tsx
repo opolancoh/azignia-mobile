@@ -6,6 +6,8 @@ import { useTheme } from './theme';
 export interface PickCell {
   key: string;
   label: string;
+  /** A second line under the label, for a tile (Remind me's “4:50 PM”, M166). */
+  detail?: string;
   on?: boolean;
   disabled?: boolean;
   /** Today in a calendar: accent and bold. */
@@ -52,11 +54,12 @@ export function PickGrid({ cells, across, onPick, look = 'cell', multiple = fals
                   accessibilityState={{ checked: !!c.on, disabled: !!c.disabled }}
                   style={({ pressed }) => [
                     styles.button,
-                    look === 'cell' ? { alignSelf: 'stretch', height: size, borderRadius: radius.sm } : { width: size, height: size, borderRadius: size / 2 },
+                    look === 'cell' ? { alignSelf: 'stretch', minHeight: c.detail ? 56 : size, paddingHorizontal: 8, paddingVertical: c.detail ? 8 : 0, borderRadius: c.detail ? radius.md : radius.sm } : { width: size, height: size, borderRadius: size / 2 },
                     { backgroundColor: fill, opacity: c.disabled ? (look === 'plain' ? 0.45 : 0.4) : pressed ? 0.7 : 1 },
                   ]}
                 >
-                  <Text variant={look === 'plain' ? 'body' : 'subhead'} style={{ color: ink, fontWeight: look !== 'plain' || c.on || c.marked ? '700' : '400' }}>{c.label}</Text>
+                  <Text variant={look === 'plain' ? 'body' : 'subhead'} numberOfLines={1} style={{ color: ink, fontWeight: look !== 'plain' || c.on || c.marked ? '700' : '400' }}>{c.label}</Text>
+                  {c.detail && <Text variant="footnote" numberOfLines={1} style={{ color: c.on ? colors.onAccent : colors.ink2 }}>{c.detail}</Text>}
                 </Pressable>
               </View>
             );

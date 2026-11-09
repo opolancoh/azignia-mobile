@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Keyboard, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
-import { addDays, formatShortTime, nowIn } from '@/core/dates/localDate';
+import { addDays, nowIn } from '@/core/dates/localDate';
 import { firstRing, repeatBodyOf, ruleOf, type ReminderRule } from '@/core/dates/reminderRule';
 import { quickReminders } from '@/core/dates/reminders';
 import type { LocalDate, LocalTime } from '@/core/types';
@@ -12,10 +12,10 @@ import { newTaskId, useCreateTask, useDeleteTask, useReminderActions } from '@/d
 import { useTask } from '@/data/tasks/queries';
 import { taskLimits, type Task } from '@/data/tasks/types';
 import { useMe } from '@/data/tenancy/queries';
-import { ReminderIcon } from '@/shared/components';
+import { useDateLabels } from '@/shared/hooks/useDateLabels';
 import { useReminderText } from '@/shared/hooks/useReminderText';
 import { useReminderSheet } from '@/shared/quickAdd/reminderSheetStore';
-import { Capsules, ClearButton, confirm, ListRow, SectionLabel, Sheet, SkeletonRow, Text, useTheme, useToast, warnHaptic, type SheetProps } from '@/shared/ui';
+import { ClearButton, confirm, ListRow, PickGrid, SectionLabel, Sheet, SkeletonRow, Text, useTheme, useToast, warnHaptic, type SheetProps } from '@/shared/ui';
 
 import { NotesPage } from './NotesPage';
 import { RemindMePage } from './RemindMePage';
@@ -32,8 +32,8 @@ const once = (date: LocalDate, time: LocalTime): ReminderRule => ruleOf({ date, 
 
 /**
  * The Reminder sheet (06-mobile.md, M114, M163, D110): "remind me to X at Y". A title, Remind me as one choice in
- * capsules (In 1 hour, 6 PM or 9 PM, Tomorrow 9 AM, then Other…, which opens the Remind me page and then shows the
- * rule) and Notes; nothing else. From the +'s Reminder it adds one, shown at once (M100); from a reminder's row it edits it, with Make it a
+ * four tiles, each its name and time (In 1 hour, This evening or Tonight, Tomorrow, then Custom, which opens the Remind
+ * me page and then shows the rule, M166) and Notes; nothing else. From the +'s Reminder it adds one, shown at once (M100); from a reminder's row it edits it, with Make it a
  * task and Delete.
  */
 export function ReminderSheet() {
@@ -56,7 +56,7 @@ function EditReminder({ taskId }: { taskId: string }) {
 }
 
 function ReminderForm({ task }: { task?: Task }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { colors, space, type } = useTheme();
   const open = useReminderSheet((s) => s.open);
   const hide = useReminderSheet((s) => s.hide);
@@ -79,6 +79,7 @@ function ReminderForm({ task }: { task?: Task }) {
   const [beforePage, setBeforePage] = useState<Draft>(draft);
   const update = (changes: Partial<Draft>) => setDraft((d) => ({ ...d, ...changes }));
   const { describe } = useReminderText(now?.date);
+  const labels = useDateLabels(now?.date);
 
   const title = draft.title.trim();
   const [noTime, setNoTime] = useState(false);
@@ -171,28 +172,19 @@ function ReminderForm({ task }: { task?: Task }) {
           </View>
           {unreadable && !isReadable(title) && <Text variant="footnote" color="danger" accessibilityLiveRegion="polite" style={{ marginBottom: space.sm }}>{t('common.unreadable')}</Text>}
           <SectionLabel>{t('reminders.remindMe')}</SectionLabel>
-          {now && (
-            <Capsules
-              accessibilityLabel={t('reminders.remindMe')}
-              value={picked}
-              onPick={(id) => {
-                const at = quick.find((q) => q.id === id)?.at;
-                if (at) update({ rule: once(at.date, at.time) });
-                else openPage('when');
-              }}
-              options={[
-                ...quick.map(({ id, at }) => {
-                  const time = formatShortTime(at.time, i18n.language);
-                  return { value: id as string, label: id === 'inAnHour' ? t('reminders.inAnHour') : id === 'tomorrow' ? `${t('reminders.tomorrow')} ${time}` : time };
-                }),
-                {
-                  value: 'other',
-                  label: picked === 'other' && draft.rule ? describe(draft.rule) : t('reminders.other'),
-                  icon: (color: string) => <ReminderIcon color={color} size={15} />,
-                },
-              ]}
-            />
-          )}
+          <PickGrid
+            across={2}
+            accessibilityLabel={t('reminders.remindMe')}
+            cells={[
+              ...quick.map(({ id, at }) => ({ key: id, label: t(`reminders.${id}`), detail: at.date === now?.date ? labels.time(at.time) : labels.reminder(at), on: picked === id })),
+              { key: 'other', label: t('reminders.custom'), detail: picked === 'other' && draft.rule ? describe(draft.rule) : t('reminders.customHint'), on: picked === 'other' },
+            ]}
+            onPick={(key) => {
+              const at = quick.find((q) => q.id === key)?.at;
+              if (at) update({ rule: once(at.date, at.time) });
+              else openPage('when');
+            }}
+          />
           {noTime && !draft.rule && (
             <Text variant="footnote" color="danger" accessibilityLiveRegion="polite" style={{ marginTop: space.sm }}>{t('reminders.needsTime')}</Text>
           )}

@@ -33,7 +33,7 @@ src/features/
 │   ├── browseSections.ts Groups (Inbox, mine, shared with me, by team), reorder, who may do what
 │   └── components/       Faces (Avatar), MemberRow (People and See all, M96)
 ├── search/         SearchScreen.tsx  SearchRow.tsx  recentSearchesStore.ts
-├── quick-add/      QuickAddSheet.tsx  QuickAddBar.tsx  NotesPage.tsx  AddMenu.tsx  ReminderSheet.tsx (new or edit a reminder, M114, M163; stores in shared/quickAdd)  RemindMePage.tsx (Other…'s how often, then when, M163)
+├── quick-add/      QuickAddSheet.tsx  QuickAddBar.tsx  NotesPage.tsx  AddMenu.tsx  ReminderSheet.tsx (new or edit a reminder, M114, M163; stores in shared/quickAdd)  RemindMePage.tsx (Custom's how often, then when, M163, M166)
 └── task/
     ├── TaskDetailScreen.tsx  TaskFieldSheet.tsx
     ├── components/       StepList
