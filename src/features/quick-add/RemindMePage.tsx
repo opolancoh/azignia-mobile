@@ -7,7 +7,6 @@ import { EVERY_DAY, firstRing, type Often, type ReminderRule } from '@/core/date
 import { formatLocalTime } from '@/core/dates/localDate';
 import type { LocalDate, LocalTime } from '@/core/types';
 import { useDateGridLabels } from '@/shared/hooks/useDateGridLabels';
-import { useDateLabels } from '@/shared/hooks/useDateLabels';
 import { useReminderText, WEEK_ORDER } from '@/shared/hooks/useReminderText';
 import { Capsules, DateGrid, DockedAction, ListRow, PickGrid, SectionLabel, Text, TimeWheel, useTheme, warnHaptic } from '@/shared/ui';
 
@@ -21,8 +20,7 @@ export function RemindMePage({ start, now, onSet }: { start: ReminderRule; now: 
   const { t, i18n } = useTranslation();
   const { colors, space } = useTheme();
   const locale = i18n.language;
-  const labels = useDateLabels(now.date);
-  const { describe, dayName } = useReminderText(now.date);
+  const { summary: summarize, dayName } = useReminderText(now.date);
   const gridLabels = useDateGridLabels();
   const [rule, setRule] = useState(start);
   const [timeOpen, setTimeOpen] = useState(false);
@@ -32,7 +30,7 @@ export function RemindMePage({ start, now, onSet }: { start: ReminderRule; now: 
   const first = firstRing(rule, now);
   const problem = first ? null : rule.often === 'daily' && !rule.days.length ? t('reminders.rule.noDays') : t('reminders.rule.past');
   // Said once, in Set's second line (M112); the page says only why it can't ring.
-  const summary = first ? (rule.often === 'once' ? describe(rule) : t('reminders.rule.first', { rule: describe(rule), date: labels.day(first) })) : undefined;
+  const summary = first ? summarize(rule, first) : undefined;
   const set = () => {
     if (!first) {
       setTried(true);
@@ -87,7 +85,7 @@ export function RemindMePage({ start, now, onSet }: { start: ReminderRule; now: 
         {rule.often === 'monthly' && (
           <View style={{ gap: space.sm }}>
             <Text variant="footnote" color="ink2">{t('reminders.rule.onDay')}</Text>
-            <PickGrid across={7} cells={dayCells(31)} onPick={(d) => edit({ day: Number(d) })} />
+            <PickGrid look="plain" across={7} cells={dayCells(31)} onPick={(d) => edit({ day: Number(d) })} />
             {rule.day >= 29 && <Text variant="footnote" color="ink2">{t('reminders.rule.shortMonths')}</Text>}
           </View>
         )}

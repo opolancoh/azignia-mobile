@@ -19,10 +19,10 @@ export function DockedAction({ label, detail, onPress }: DockedActionProps) {
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={detail ? `${label}, ${detail}` : label}
-        style={({ pressed }) => [styles.button, { borderRadius: radius.lg, paddingVertical: space.sm, backgroundColor: pressed ? colors.accentPressed : colors.accent }]}
+        style={({ pressed }) => [styles.button, { borderRadius: radius.lg, paddingVertical: space.sm, paddingHorizontal: space.lg, backgroundColor: pressed ? colors.accentPressed : colors.accent }]}
       >
         <Text variant="bodyMedium" color="onAccent">{label}</Text>
-        {detail && <Text variant="footnote" color="onAccent">{detail}</Text>}
+        {detail && <Text variant="footnote" color="onAccent" numberOfLines={2} style={styles.detail}>{detail}</Text>}
       </Pressable>
     </View>
   );
@@ -31,4 +31,5 @@ export function DockedAction({ label, detail, onPress }: DockedActionProps) {
 const styles = StyleSheet.create({
   bar: { borderTopWidth: StyleSheet.hairlineWidth },
   button: { minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 1 },
+  detail: { textAlign: 'center' },
 });

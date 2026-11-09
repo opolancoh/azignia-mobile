@@ -31,5 +31,13 @@ export function useReminderText(today: LocalDate | undefined) {
     return t('reminders.rule.yearly', { date: formatLocalDate(`2028-${String(rule.month).padStart(2, '0')}-${String(rule.day).padStart(2, '0')}`, locale, { month: 'short', day: 'numeric' }), time });
   };
 
-  return { describe, dayName };
+  /** What Set saves: the rule and, for a repeat, its first ring ("· first tomorrow", "· first Sun, Nov 15"). */
+  const summary = (rule: ReminderRule, first: LocalDate) => {
+    if (rule.often === 'once') return describe(rule);
+    const near = first === today || (!!today && first === addDays(today, 1));
+    const day = labels.day(first);
+    return t('reminders.rule.first', { rule: describe(rule), date: near ? day.toLocaleLowerCase(locale) : day });
+  };
+
+  return { describe, summary, dayName };
 }
