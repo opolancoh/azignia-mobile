@@ -73,7 +73,7 @@ Tagged v0.2.0 (local only).
 When you want it on GitHub:
   git push && git push origin v0.2.0
 Then, for a GitHub Release, paste this section of CHANGELOG.md at:
-  https://github.com/opolancoh/tasky-mobile/releases/new?tag=v0.2.0
+  https://github.com/opolancoh/azignia-mobile/releases/new?tag=v0.2.0
 ```
 
 Then build it for testers ([Building for testers](#building-for-testers)).
