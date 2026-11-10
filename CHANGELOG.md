@@ -2,6 +2,20 @@
 
 The app's releases, newest first (docs/releases.md).
 
+## 0.15.0 — 2026-11-09
+
+- Me shows the email once, under the name: no Email row in Account
+- Me's Name and color row without the face: the header shows it
+- Circle colors and Edit profile (M171); a completed task only reads (M172)
+- Completing from a row lingers a second, then ✓ Completed with Undo (M170)
+- Important is an amber star (M169); Reminder's Notes behind a link (M168)
+- Reminder sheet: Notes shows nothing when empty
+- Join with a link in the + menu, out of Spaces' ••• (M167); strings back: Today, Stop repeating; taskRow.assignedTo
+- Remind me as four tiles: quick times with their time, then Custom (M166)
+- Monthly's days drawn as the calendar's; Set's second line centered, "first tomorrow" in lower case (M163)
+- A + beside ••• on lists (M162); Remind me as one choice with how often, then when (M163, M165); the calendar in every date picker (M164)
+- Home's Reminders counts them all, with the next date (M161)
+
 ## 0.14.0 — 2026-11-05
 
 - Perf log (temporary): find what heats the phone
