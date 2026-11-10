@@ -13,7 +13,7 @@ import { confirm, ListRow, Screen, SectionLabel, SkeletonRow, Text, useAppearanc
 
 /**
  * Me (M39, M41), pushed from the avatar on Today and Activity: who the user is; Settings: name and circle color (one page, M171), time zone and language
- * (each a page that saves), Notifications (D97), email, change password, signed-in devices; About (M48); Sign out (asks first).
+ * (each a page that saves), Notifications (D97), change password (the email shows under the name only), signed-in devices; About (M48); Sign out (asks first).
  */
 export function MeScreen() {
   const { t } = useTranslation();
@@ -60,7 +60,6 @@ export function MeScreen() {
       />
 
       <SectionLabel>{t('settings.security')}</SectionLabel>
-      <ListRow label={t('settings.email')} value={me.email} />
       <ListRow label={t('settings.changePassword')} onPress={() => navigation.navigate('ChangePassword')} />
       <ListRow label={t('settings.devices')} onPress={() => navigation.navigate('Sessions')} divider={false} />
 

@@ -945,7 +945,6 @@
     "language": "Language",
     "languageHint": "For the app and everything Azignia sends you: emails and notifications.",
     "security": "Account",
-    "email": "Email",
     "changePassword": "Change password",
     "changePasswordHint": "This device stays signed in; your other devices are signed out.",
     "currentPassword": "Current password",

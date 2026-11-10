@@ -942,7 +942,6 @@
     "language": "Idioma",
     "languageHint": "Para la app y todo lo que Azignia te envía: correos y notificaciones.",
     "security": "Cuenta",
-    "email": "Correo",
     "changePassword": "Cambiar contraseña",
     "changePasswordHint": "Este dispositivo sigue con la sesión iniciada; los demás la cierran.",
     "currentPassword": "Contraseña actual",
