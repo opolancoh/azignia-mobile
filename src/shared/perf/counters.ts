@@ -12,3 +12,8 @@ export const perfCounts = {
   failed: 0,
   pushes: 0,
 };
+
+/** Components count through this: the React Compiler miscompiles `perfCounts.x++` on an imported object into NaN. */
+export function perfCount(key: keyof typeof perfCounts, by = 1) {
+  perfCounts[key] += by;
+}
