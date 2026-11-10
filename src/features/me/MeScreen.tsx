@@ -41,7 +41,7 @@ export function MeScreen() {
       </View>
 
       <SectionLabel style={{ marginTop: space.sm }}>{t('me.profile')}</SectionLabel>
-      <ListRow label={t('settings.nameAndColor')} icon={<Avatar name={me.displayName} color={me.avatarColor} size={24} />} value={me.displayName} onPress={() => navigation.navigate('EditProfile')} />
+      <ListRow label={t('settings.nameAndColor')} value={me.displayName} onPress={() => navigation.navigate('EditProfile')} />
       <ListRow label={t('me.timeZone')} value={zoneCity(me.timeZone)} onPress={() => navigation.navigate('TimeZone')} />
       <ListRow label={t('me.language')} value={t(`me.languages.${me.language}`, { defaultValue: me.language })} onPress={() => navigation.navigate('Language')} divider={!company} />
       {company ? <ListRow label={t('me.company')} value={me.tenant.name!} divider={false} /> : null}
