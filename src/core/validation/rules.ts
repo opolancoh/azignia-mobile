@@ -24,5 +24,15 @@ export const isCode = (value: string): boolean => new RegExp(`^\\d{${limits.code
 /** At least one letter, digit or symbol (an emoji counts; "..." doesn't). API: `[Readable]`. */
 export const isReadable = (value: string): boolean => /[\p{L}\p{Nd}\p{So}]/u.test(value);
 
+/** The circle colors a person can pick (D131): keys, drawn by the palette's `avatars`. API: Tenancy `AvatarColors`. */
+export const avatarColors = ['ocean', 'indigo', 'violet', 'pink', 'rose', 'orange', 'amber', 'green', 'mint', 'slate'] as const;
+export type AvatarColor = (typeof avatarColors)[number];
+export const defaultAvatarColor: AvatarColor = 'ocean';
+
+export const isAvatarColor = (value: unknown): value is AvatarColor => avatarColors.includes(value as AvatarColor);
+
+/** The key to draw: the person's, or the default when it's missing or one this version doesn't know. */
+export const avatarKey = (value?: string | null): AvatarColor => (isAvatarColor(value) ? value : defaultAvatarColor);
+
 /** Not empty after trimming. */
 export const isFilled = (value: string): boolean => value.trim().length > 0;

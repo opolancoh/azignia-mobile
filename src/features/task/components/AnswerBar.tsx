@@ -30,7 +30,7 @@ export function AnswerBar({ from, due, busy, onDecline, onAccept }: { from?: Use
   return (
     <View style={[styles.bar, { gap: space.sm, paddingTop: space.md, paddingBottom: space.sm, paddingHorizontal: space.lg, borderTopColor: colors.line, backgroundColor: colors.surface }]} accessibilityRole="summary">
       <View style={[styles.line, { gap: space.sm }]}>
-        <Avatar name={name} seed={from?.id ?? name} size={22} />
+        <Avatar name={name} color={from?.avatarColor} size={22} />
         <Text variant="footnote" color="ink2" numberOfLines={1} style={styles.fill}>
           {due ? t('assign.gaveYouDue', { name, date: due }) : t('assign.gaveYou', { name })}
         </Text>

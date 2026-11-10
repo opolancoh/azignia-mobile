@@ -95,7 +95,7 @@ export function PeoplePicker({ exclude = [], within, emailLabel, emailAction, on
         <ListRow
           label={p.displayName}
           detail={p.member ? t('people.alreadyIn', { name: invite?.name }) : invited ? t('people.invitedAlready') : shortenEmail(line(p), EMAIL_MAX)}
-          icon={<Avatar name={p.displayName} seed={p.id} size={40} />}
+          icon={<Avatar name={p.displayName} color={p.avatarColor} size={40} />}
           accessory={p.member ? undefined : invited ? <Text variant="button" color="accent">{t('people.resend')}</Text> : <Feather name="send" size={20} color={colors.accent} />}
           onPress={p.member ? undefined : () => pick(p)}
           chevron={false}
@@ -115,7 +115,7 @@ export function PeoplePicker({ exclude = [], within, emailLabel, emailAction, on
     <ListRow
       key={p.id}
       label={p.displayName}
-      icon={<Avatar name={p.displayName} seed={p.id} size={24} />}
+      icon={<Avatar name={p.displayName} color={p.avatarColor} size={24} />}
       onPress={() => pick(p)}
       chevron={false}
       busy={busy}

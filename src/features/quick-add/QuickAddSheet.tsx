@@ -260,7 +260,7 @@ function QuickAddForm({ onOpenTask }: { onOpenTask(taskId: string): void }) {
             {canAssign && draft.assignee && (
               <ListRow
                 label={t('quickAdd.fields.assignee')}
-                icon={<Avatar name={draft.assignee.displayName} seed={draft.assignee.id} size={22} />}
+                icon={<Avatar name={draft.assignee.displayName} color={draft.assignee.avatarColor} size={22} />}
                 value={<Text variant="bodyMedium" color="accent" numberOfLines={1}>{draft.assignee.id === userId ? t('assign.meShort') : draft.assignee.displayName}</Text>}
                 onPress={() => openPage(startList ? 'assignee' : 'person')}
                 onClear={() => update({ assignee: undefined })}
@@ -328,7 +328,7 @@ function QuickAddForm({ onOpenTask }: { onOpenTask(taskId: string): void }) {
           <PeoplePicker
             exclude={assignee && !byEmail ? [assignee.id] : []}
             emailLabel={t('people.giveByEmail')}
-            onPickPerson={(p) => { update({ assignee: { id: p.id, displayName: p.displayName } }); setPage('taskList'); }}
+            onPickPerson={(p) => { update({ assignee: { id: p.id, displayName: p.displayName, avatarColor: p.avatarColor } }); setPage('taskList'); }}
             onEmail={(email) => { update({ assignee: emailAssignee(email) }); setPage('taskList'); }}
           />
         </ScrollView>

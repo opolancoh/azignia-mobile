@@ -12,7 +12,7 @@ import { useSession } from '@/shared/session/SessionProvider';
 import { confirm, ListRow, Screen, SectionLabel, SkeletonRow, Text, useAppearance, useTheme } from '@/shared/ui';
 
 /**
- * Me (M39, M41), pushed from the avatar on Today and Activity: who the user is; Settings: name, time zone and language
+ * Me (M39, M41), pushed from the avatar on Today and Activity: who the user is; Settings: name and circle color (one page, M171), time zone and language
  * (each a page that saves), Notifications (D97), email, change password, signed-in devices; About (M48); Sign out (asks first).
  */
 export function MeScreen() {
@@ -33,7 +33,7 @@ export function MeScreen() {
   return (
     <Screen scroll edges={['bottom']} contentStyle={{ paddingBottom: space.huge }}>
       <View style={[styles.head, { gap: space.md, paddingBottom: space.lg }]}>
-        <Avatar name={me.displayName} seed={me.id} size={56} />
+        <Avatar name={me.displayName} color={me.avatarColor} size={56} />
         <View style={styles.fill}>
           <Text variant="title" numberOfLines={1} accessibilityRole="header">{me.displayName}</Text>
           <Text variant="subhead" color="ink2" numberOfLines={1}>{me.email}</Text>
@@ -41,7 +41,7 @@ export function MeScreen() {
       </View>
 
       <SectionLabel style={{ marginTop: space.sm }}>{t('me.profile')}</SectionLabel>
-      <ListRow label={t('settings.name')} value={me.displayName} onPress={() => navigation.navigate('EditName')} />
+      <ListRow label={t('settings.nameAndColor')} icon={<Avatar name={me.displayName} color={me.avatarColor} size={24} />} value={me.displayName} onPress={() => navigation.navigate('EditProfile')} />
       <ListRow label={t('me.timeZone')} value={zoneCity(me.timeZone)} onPress={() => navigation.navigate('TimeZone')} />
       <ListRow label={t('me.language')} value={t(`me.languages.${me.language}`, { defaultValue: me.language })} onPress={() => navigation.navigate('Language')} divider={!company} />
       {company ? <ListRow label={t('me.company')} value={me.tenant.name!} divider={false} /> : null}

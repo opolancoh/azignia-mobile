@@ -38,28 +38,19 @@
     "toastBg": "#1E2A38",
     "toastInk": "#F2F6F8",
     "toastAction": "#8EC3FA",
-    "avatars": [
-      [
-        "#DFF6FE",
-        "#0B6F94"
-      ],
-      [
-        "#DDF5EC",
-        "#0E7A5C"
-      ],
-      [
-        "#FDEEDB",
-        "#9A5B06"
-      ],
-      [
-        "#F1E8FD",
-        "#6B3FB5"
-      ],
-      [
-        "#FFE5E7",
-        "#B42C37"
-      ]
-    ]
+    "onAvatar": "#FFFFFF",
+    "avatars": {
+      "ocean": "#0B6F94",
+      "indigo": "#4F5BD5",
+      "violet": "#6B3FB5",
+      "pink": "#B5306E",
+      "rose": "#B42C37",
+      "orange": "#B5470B",
+      "amber": "#9A5B06",
+      "green": "#3F7D20",
+      "mint": "#0E7A5C",
+      "slate": "#5F6B7A"
+    }
   },
   "dark": {
     "bg": "#08121D",
@@ -98,27 +89,18 @@
     "toastBg": "#E6EEF2",
     "toastInk": "#0B141A",
     "toastAction": "#0B6BCB",
-    "avatars": [
-      [
-        "#0F3242",
-        "#7FD0EE"
-      ],
-      [
-        "#10332A",
-        "#6FDDB8"
-      ],
-      [
-        "#35290F",
-        "#F0C06A"
-      ],
-      [
-        "#2A1F42",
-        "#C4A6F5"
-      ],
-      [
-        "#3A1D22",
-        "#FF9AA2"
-      ]
-    ]
+    "onAvatar": "#FFFFFF",
+    "avatars": {
+      "ocean": "#0B6F94",
+      "indigo": "#4F5BD5",
+      "violet": "#6B3FB5",
+      "pink": "#B5306E",
+      "rose": "#B42C37",
+      "orange": "#B5470B",
+      "amber": "#9A5B06",
+      "green": "#3F7D20",
+      "mint": "#0E7A5C",
+      "slate": "#5F6B7A"
+    }
   }
 }

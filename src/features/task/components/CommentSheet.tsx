@@ -74,7 +74,7 @@ function CommentPage() {
         <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.xs }} style={{ flexGrow: 0, marginBottom: space.sm }} accessibilityLabel={t('comments.mention')}>
           {matches.map((p) => (
             <Pressable key={p.id} onPress={() => pick(p)} accessibilityRole="button" accessibilityLabel={t('comments.mentionName', { name: p.displayName })} style={({ pressed }) => [styles.chip, { gap: space.xs, backgroundColor: pressed ? colors.line : colors.surface2 }]}>
-              <Avatar name={p.displayName} seed={p.id} size={22} />
+              <Avatar name={p.displayName} color={p.avatarColor} size={22} />
               <Text variant="subhead">{p.displayName}</Text>
             </Pressable>
           ))}

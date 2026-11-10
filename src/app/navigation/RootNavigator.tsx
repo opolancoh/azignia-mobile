@@ -29,7 +29,7 @@ import { NetworkLogEntryScreen } from '@/features/network-log/NetworkLogEntryScr
 import { NetworkLogScreen } from '@/features/network-log/NetworkLogScreen';
 import { PerfLogScreen } from '@/features/perf-log/PerfLogScreen';
 import { ChangePasswordScreen } from '@/features/me/ChangePasswordScreen';
-import { EditNameScreen } from '@/features/me/EditNameScreen';
+import { EditProfileScreen } from '@/features/me/EditProfileScreen';
 import { AppearanceScreen } from '@/features/me/AppearanceScreen';
 import { NotificationsScreen } from '@/features/me/NotificationsScreen';
 import { LanguageScreen } from '@/features/me/LanguageScreen';
@@ -135,7 +135,7 @@ const RootStack = createNativeStackNavigator({
         RecentlyDeleted: { screen: RecentlyDeletedScreen, options: { headerShown: true } },
         Me: { screen: MeScreen, options: { headerShown: true } },
         // Settings (M41), from Me.
-        EditName: { screen: EditNameScreen, options: { headerShown: true } },
+        EditProfile: { screen: EditProfileScreen, options: { headerShown: true } },
         TimeZone: { screen: TimeZoneScreen, options: { headerShown: true } },
         Language: { screen: LanguageScreen, options: { headerShown: true } },
         Appearance: { screen: AppearanceScreen, options: { headerShown: true } },

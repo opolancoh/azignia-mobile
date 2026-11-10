@@ -929,10 +929,14 @@
     "pushTokenCopied": "Push token copied",
     "problems": "Problems"
   },
+  "avatarColors": { "ocean": "Ocean", "indigo": "Indigo", "violet": "Violet", "pink": "Pink", "rose": "Rose", "orange": "Orange", "amber": "Amber", "green": "Green", "mint": "Mint", "slate": "Slate" },
   "settings": {
     "saved": "Saved",
     "name": "Name",
     "nameHint": "Shown to people on shared lists, assignments and notifications.",
+    "circleColor": "Circle color",
+    "nameAndColor": "Name and color",
+    "editProfile": "Edit profile",
     "timeZone": "Time zone",
     "timeZoneHint": "When your day starts and when your reminders fire.",
     "searchZone": "Search cities",

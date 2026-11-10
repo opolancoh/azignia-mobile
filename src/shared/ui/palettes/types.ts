@@ -1,3 +1,5 @@
+import type { AvatarColor } from '@/core/validation/rules';
+
 /**
  * The colors a palette must define, for light and dark. Each palette is a JSON file in this folder;
  * index.ts checks every file against this type, so a missing or misspelled color fails the type check.
@@ -67,8 +69,10 @@ export interface PaletteColors {
   toastInk: string;
   toastAction: string;
 
-  /** Initials avatars: [background, text], picked by a stable hash of the user id. */
-  avatars: readonly (readonly string[])[];
+  /** Initials on any `avatars` color: ≥ 4.5:1 on each, in both modes. */
+  onAvatar: string;
+  /** A person's circle color by the key they picked (D131). */
+  avatars: Readonly<Record<AvatarColor, string>>;
 }
 
 export interface Palette {

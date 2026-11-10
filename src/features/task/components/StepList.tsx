@@ -24,15 +24,16 @@ const setSteps = (change: (steps: DraftStep[]) => DraftStep[]) => {
  * action), then "+ Add a step". Each row reads only its own step, so typing redraws one row. Steps are capped at 100, so a
  * plain list in the screen's scroll view is enough (docs/performance.md, rule 3).
  */
-export function StepList({ canAdd }: { canAdd: boolean }) {
+/** `locked` (a completed task, M172): the steps only read. */
+export function StepList({ locked }: { locked: boolean }) {
   const { space } = useTheme();
   // Open steps first, done ones after, each in their order; the saved order doesn't change.
   const keys = useTaskDraft(useShallow((s) => [...(s.draft?.steps ?? [])].sort((a, b) => Number(a.isDone) - Number(b.isDone)).map((x) => x.key)));
-  const adds = canAdd && keys.length < taskLimits.stepsMax;
+  const adds = !locked && keys.length < taskLimits.stepsMax;
   if (!keys.length && !adds) return null;
 
   return (
-    <View style={{ marginTop: space.xxl }}>
+    <View style={{ marginTop: space.xxl }} pointerEvents={locked ? 'none' : 'auto'}>
       {keys.length > 0 && <StepsHeading />}
       {keys.map((key) => (
         <StepRow key={key} stepKey={key} />

@@ -75,10 +75,12 @@ export interface CreateTaskRequest {
 
 // References the UI shows come as objects: id, label and what drawing them needs (D55).
 
-/** A person a task points to; `displayName` is "" when their profile can't be read. */
+/** A person a task points to; `displayName` is "" (and `avatarColor` null) when their profile can't be read. */
 export interface UserRef {
   id: Id;
   displayName: string;
+  /** A circle color key (D131); draw with `avatarKey`. */
+  avatarColor?: string | null;
 }
 
 export interface TeamRef {
@@ -414,6 +416,7 @@ export interface Team {
 export interface Person {
   id: Id;
   displayName: string;
+  avatarColor?: string | null;
   email: string;
   via: string | null;
   colleague: boolean;
@@ -424,6 +427,7 @@ export interface Person {
 export interface Member {
   userId: Id;
   displayName: string;
+  avatarColor?: string | null;
   email: string;
   role: TeamRole;
   isGuest: boolean;

@@ -14,7 +14,7 @@ export function MeButton() {
   if (!me) return null;
   return (
     <Pressable onPress={() => navigation.navigate('Me')} accessibilityRole="button" accessibilityLabel={t('me.open')} hitSlop={6} style={styles.button}>
-      <Avatar name={me.displayName} seed={me.id} size={34} />
+      <Avatar name={me.displayName} color={me.avatarColor} size={34} />
     </Pressable>
   );
 }

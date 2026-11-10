@@ -1,4 +1,5 @@
 import type { Id } from '@/core/types';
+import type { AvatarColor } from '@/core/validation/rules';
 
 export type TenantRole = 'admin' | 'member';
 export type TenantType = 'personal' | 'organization';
@@ -12,6 +13,8 @@ export interface Me {
   timeZone: string;
   /** "en" or "es" */
   language: string;
+  /** A circle color key (D131), always set. */
+  avatarColor: string;
   tenantRole: TenantRole;
   /** A personal tenant has no name and is never shown. */
   tenant: { id: Id; type: TenantType; name: string | null };
@@ -24,4 +27,5 @@ export interface UpdateMeRequest {
   displayName?: string;
   timeZone?: string;
   language?: string;
+  avatarColor?: AvatarColor;
 }

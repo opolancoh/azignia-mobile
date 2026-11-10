@@ -47,7 +47,7 @@ import { useRepeatText } from '@/shared/hooks/useRepeatText';
  * turns it into the usual screen.
  * Someone who sees the task only as its assignee (D70, M45) gets "From Olga" instead of the list, the title, date,
  * Important, repeat and tags read only, and Give it back instead of Delete. A task its assignee completed for the user
- * shows Confirm (D71). Comments (D92, M82, M110), on every task (M128): a thread at the end, "+ Add a comment" under it
+ * shows Confirm (D71). A completed task only reads until it's reopened (M172): set fields show, empty ones hide. Comments (D92, M82, M110), on every task (M128): a thread at the end, "+ Add a comment" under it
  * opening the comment page; `commentId` (from Activity) tints that one. History is a screen of its own, from ••• (M109).
  */
 export function TaskDetailScreen({ route }: StaticScreenProps<{ taskId: Id; commentId?: Id; fromPush?: boolean; pick?: 'assignee' }>) {
@@ -287,7 +287,7 @@ export function TaskDetailScreen({ route }: StaticScreenProps<{ taskId: Id; comm
     const actions = [
       held ? { key: 'resume', label: t('hold.resume'), icon: 'play' as const }
         : !completed && holds.canHold(task) ? { key: 'hold', label: t('hold.put'), icon: 'pause-circle' as const } : null,
-      !outside ? { key: 'move', label: t('taskDetail.move'), icon: 'folder' as const } : null,
+      !outside && !completed ? { key: 'move', label: t('taskDetail.move'), icon: 'folder' as const } : null,
       { key: 'history', label: t('history.title'), icon: 'clock' as const },
       outside ? { key: 'back', label: t('taskDetail.giveBack'), icon: 'corner-up-left' as const, destructive: true }
         : { key: 'delete', label: t('taskDetail.delete'), icon: 'trash-2' as const, destructive: true },
@@ -310,7 +310,7 @@ export function TaskDetailScreen({ route }: StaticScreenProps<{ taskId: Id; comm
 
   // Who can be mentioned: who sees the task (its list's people, its assignee; for an outside assignee, who gave it).
   const mentionable = [...new Map([
-    ...(people ?? []).map((m) => [m.userId, { id: m.userId, displayName: m.displayName }] as const),
+    ...(people ?? []).map((m) => [m.userId, { id: m.userId, displayName: m.displayName, avatarColor: m.avatarColor }] as const),
     ...[task.assignee, task.assignedBy].filter((u): u is UserRef => !!u && !isEmailAssignee(u.id)).map((u) => [u.id, u] as const),
   ]).values()].filter((u) => u.id !== me.id && !!u.displayName);
   // Writing opens the comment page (M110); not while an assignment waits for an answer.
@@ -338,10 +338,10 @@ export function TaskDetailScreen({ route }: StaticScreenProps<{ taskId: Id; comm
         ) : (
           <CheckCircle checked={completed} saving={toggling} onPress={toggleComplete} size={28} style={styles.checkSpot} label={t(completed ? 'taskDetail.reopen' : 'taskDetail.complete')} />
         )}
-        <TitleField completed={completed} editable={!outside} unreadable={unreadable} />
+        <TitleField completed={completed} editable={!outside && !completed} unreadable={unreadable} />
         <Pressable
           onPress={() => edit({ isImportant: !fields.isImportant })}
-          disabled={outside}
+          disabled={outside || completed}
           accessibilityRole="switch"
           accessibilityState={{ checked: fields.isImportant }}
           accessibilityLabel={t('taskDetail.important')}
@@ -353,13 +353,13 @@ export function TaskDetailScreen({ route }: StaticScreenProps<{ taskId: Id; comm
 
       {/* Where it is (M98): the list and who sees it, under the title; a tap moves it. Seen only as its assignee: who gave it. */}
       {fields.taskList ? (
-        <Pressable onPress={() => open('taskList')} hitSlop={8} accessibilityRole="button" accessibilityLabel={`${t('taskDetail.fields.taskList')}: ${where}`} style={[styles.where, { gap: space.xs }]}>
+        <Pressable onPress={() => open('taskList')} disabled={completed} hitSlop={8} accessibilityRole="button" accessibilityLabel={`${t('taskDetail.fields.taskList')}: ${where}`} style={[styles.where, { gap: space.xs }]}>
           {fields.taskList.isInbox ? <Feather name="inbox" size={14} color={colors.ink3} /> : <ColorDot color={listColor(fields.taskList.color)} size={9} />}
           <Text variant="footnote" color="ink2" numberOfLines={1} style={styles.fill}>{where}</Text>
         </Pressable>
       ) : (
         <View style={[styles.where, { gap: space.xs }]}>
-          <Avatar name={assigner} seed={task.assignedBy?.id ?? assigner} size={20} />
+          <Avatar name={assigner} color={task.assignedBy?.avatarColor} size={20} />
           <Text variant="footnote" color="ink2" numberOfLines={1} style={styles.fill}>{`${t('taskDetail.from')} ${assigner}`}</Text>
         </View>
       )}
@@ -408,7 +408,7 @@ export function TaskDetailScreen({ route }: StaticScreenProps<{ taskId: Id; comm
       <View {...locked}>
       <View style={{ marginTop: space.md }}>
         {/* Assigned to (M43, M44): not on Personal, which is only yours (D109); a private list gives one task to someone else. */}
-        {(outside || !fields.taskList?.isInbox || !!fields.assignee) && (
+        {(outside || !fields.taskList?.isInbox || !!fields.assignee) && (!completed || !!fields.assignee) && (
         <View style={[styles.group, { borderTopColor: colors.line }]}>
           {outside ? (
             <FieldRow
@@ -431,48 +431,52 @@ export function TaskDetailScreen({ route }: StaticScreenProps<{ taskId: Id; comm
                   </Text>
                 </View>
               )}
-              onPress={() => open('assignee')}
-              onClear={() => edit({ assignee: null })}
+              onPress={completed ? undefined : () => open('assignee')}
+              onClear={completed ? undefined : () => edit({ assignee: null })}
               clearLabel={t('assign.unassign')}
             />
           )}
         </View>
         )}
+        {(!completed || !!fields.dueDate || !!fields.reminder || !!fields.repeat) && (
         <View style={[styles.group, { borderTopColor: colors.line }]}>
-          <View {...fixed}>
+          {(!completed || !!fields.dueDate) && <View {...fixed}>
             <FieldRow
               icon={(color) => <Feather name="calendar" size={20} color={color} />}
               placeholder={t('taskDetail.addDue')}
               value={fields.dueDate && (overdue
                 ? <Text variant="body" color="danger">{t('taskDetail.overdue', { date: labels.day(fields.dueDate) })}</Text>
                 : t('taskDetail.dueOn', { date: labels.day(fields.dueDate) }))}
-              onPress={() => open('due')}
-              onClear={() => edit({ dueDate: null, repeat: null })}
+              onPress={completed ? undefined : () => open('due')}
+              onClear={completed ? undefined : () => edit({ dueDate: null, repeat: null })}
               clearLabel={t('taskDetail.clearDue')}
             />
-          </View>
-          <FieldRow
+          </View>}
+          {(!completed || !!fields.reminder) && <FieldRow
             icon={(color) => <ReminderIcon color={color} />}
             placeholder={t('taskDetail.remindMe')}
             value={fields.reminder && (fields.reminder.date === today ? `${t('dates.today')}, ${labels.time(fields.reminder.time)}` : labels.reminder(fields.reminder))}
-            onPress={() => open('reminder')}
-            onClear={() => edit({ reminder: null })}
+            onPress={completed ? undefined : () => open('reminder')}
+            onClear={completed ? undefined : () => edit({ reminder: null })}
             clearLabel={t('reminders.remove')}
-          />
-          <View {...fixed}>
+          />}
+          {(!completed || !!fields.repeat) && <View {...fixed}>
             <FieldRow
               icon={(color) => <Feather name="repeat" size={20} color={color} />}
               placeholder={t('taskDetail.fields.repeat')}
               value={fields.repeat && describe(fields.repeat, fields.dueDate)}
-              onPress={() => open('repeat')}
-              onClear={() => edit({ repeat: null })}
+              onPress={completed ? undefined : () => open('repeat')}
+              onClear={completed ? undefined : () => edit({ repeat: null })}
               clearLabel={t('taskDetail.clearRepeat')}
             />
-          </View>
+          </View>}
         </View>
-        <View {...fixed} style={[styles.group, { borderTopColor: colors.line }]}>
-          <TagsRow tags={fields.tags} onPress={() => open('tags')} onClear={fields.tags.length ? () => edit({ tags: [] }) : undefined} divider={false} placeholder={t('taskDetail.addTags')} />
+        )}
+        {(!completed || fields.tags.length > 0) && (
+        <View {...(completed ? { pointerEvents: 'none' as const, accessibilityState: { disabled: true } } : fixed)} style={[styles.group, { borderTopColor: colors.line }]}>
+          <TagsRow tags={fields.tags} onPress={() => open('tags')} onClear={fields.tags.length && !completed ? () => edit({ tags: [] }) : undefined} divider={false} placeholder={t('taskDetail.addTags')} />
         </View>
+        )}
         {outside && <Text variant="footnote" color="ink3" style={{ marginTop: space.sm }}>{t('taskDetail.onlyListPeople')}</Text>}
 
       {task.repeat && next && !completed && (
@@ -481,8 +485,8 @@ export function TaskDetailScreen({ route }: StaticScreenProps<{ taskId: Id; comm
         </View>
       )}
 
-      <StepList canAdd={!completed} />
-      <NotesField />
+      <StepList locked={completed} />
+      <NotesField locked={completed} />
       </View>
       </View>
 
@@ -584,11 +588,12 @@ function TitleField({ completed, editable, unreadable }: { completed: boolean; e
 }
 
 /** Plain-text notes, edited in place in the draft: "Notes" over a filled box (M106). */
-function NotesField() {
+function NotesField({ locked }: { locked: boolean }) {
   const { t } = useTranslation();
   const { colors, radius, type } = useTheme();
   const notes = useTaskDraft((s) => s.draft?.notes ?? '');
   const edit = useTaskDraft((s) => s.edit);
+  if (locked && !notes) return null;
   return (
     <View style={{ marginTop: space.xxl, gap: space.sm }}>
       <Text variant="label" color="ink2" accessibilityRole="header">{t('taskDetail.notes')}</Text>
@@ -600,6 +605,7 @@ function NotesField() {
         placeholderTextColor={colors.ink3}
         selectionColor={colors.accent}
         maxLength={taskLimits.notesMax}
+        editable={!locked}
         textAlignVertical="top"
         accessibilityLabel={t('taskDetail.notes')}
         style={[styles.notes, { backgroundColor: colors.surface2, borderRadius: radius.md, padding: space.md, fontFamily: type.callout.fontFamily, fontSize: type.callout.fontSize, color: colors.ink }]}

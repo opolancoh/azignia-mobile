@@ -18,7 +18,7 @@ export function HistoryRow({ entry }: { entry: HistoryEntry }) {
   return (
     <View style={[styles.row, { gap: space.sm, paddingVertical: space.xs + 2 }]} accessible accessibilityLabel={`${who ? `${who} ` : ''}${text}, ${when(entry.at)}`}>
       {person ? (
-        <Avatar name={person.displayName || '?'} seed={person.id} size={22} />
+        <Avatar name={person.displayName || '?'} color={person.avatarColor} size={22} />
       ) : (
         <View style={[styles.gear, { backgroundColor: colors.surface2 }]}>
           <Feather name="settings" size={12} color={colors.ink3} />

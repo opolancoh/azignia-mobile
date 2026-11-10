@@ -229,7 +229,7 @@ export function TaskMarks({ task, hideFace = false }: { task: TaskSummary; hideF
       )}
       {who && (
         <View accessible accessibilityLabel={t('taskRow.assignedTo', { name: who.displayName })}>
-          <Avatar name={who.displayName} seed={who.id} size={22} />
+          <Avatar name={who.displayName} color={who.avatarColor} size={22} />
         </View>
       )}
     </View>

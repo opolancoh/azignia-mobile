@@ -306,7 +306,7 @@ function InvitationRow({ invitation, guest, onRevoke, revoking }: { invitation: 
   return (
     <View style={[styles.row, { gap: space.md, borderBottomColor: colors.line }]} accessibilityState={{ busy: !!v.sending }}>
       {v.invitee ? (
-        <Avatar name={v.invitee.displayName} seed={v.invitee.id} size={30} />
+        <Avatar name={v.invitee.displayName} color={v.invitee.avatarColor} size={30} />
       ) : (
         <View style={[styles.mail, { backgroundColor: colors.surface2 }]}>
           <Feather name="mail" size={14} color={colors.ink2} />

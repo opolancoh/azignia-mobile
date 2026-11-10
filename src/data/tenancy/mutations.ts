@@ -16,6 +16,8 @@ export function useUpdateMe() {
     onSuccess: (me, body) => {
       queryClient.setQueryData(tenancyKeys.me, me);
       if (body.timeZone) queryClient.invalidateQueries({ queryKey: taskKeys.views });
+      // Your face is drawn in tasks, lists, members and comments: all read again.
+      if (body.avatarColor) queryClient.invalidateQueries({ queryKey: taskKeys.all });
     },
   });
 }

@@ -119,7 +119,7 @@ export function CommentRow({ comment: c, lit = false, onPress }: { comment: Comm
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${name}, ${meta}: ${plainText(c)}`}>
       {({ pressed }) => (
         <View style={[styles.row, { gap: space.md, paddingVertical: space.sm, paddingHorizontal: space.xs, marginHorizontal: -space.xs, backgroundColor: lit ? colors.accentSoft : pressed ? colors.surface2 : 'transparent' }]}>
-          <Avatar name={c.author.displayName || '?'} seed={c.author.id} size={28} />
+          <Avatar name={c.author.displayName || '?'} color={c.author.avatarColor} size={28} />
           <View style={styles.main}>
             <View style={[styles.head, { gap: space.sm }]}>
               <Text variant="bodyMedium" numberOfLines={1} style={styles.shrink}>{name}</Text>

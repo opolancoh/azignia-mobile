@@ -79,7 +79,7 @@ export function MemberRow({ of, team, member: m }: { of: MembersOf; team: Team |
       onAccessibilityAction={(e) => e.nativeEvent.actionName === 'longpress' && openPerson(m)}
       style={({ pressed }) => [styles.row, { gap: space.md, borderBottomColor: colors.line, backgroundColor: pressed && (inTeam || acts) ? colors.surface2 : 'transparent' }]}
     >
-      <Avatar name={m.displayName} seed={m.userId} />
+      <Avatar name={m.displayName} color={m.avatarColor} />
       <View style={styles.fill}>
         <Text variant="body" numberOfLines={1}>{m.userId === me?.id ? t('browse.you', { name: m.displayName }) : m.displayName}</Text>
         {inTeam && <Text variant="footnote" color="ink3">{roleOf(m)}</Text>}

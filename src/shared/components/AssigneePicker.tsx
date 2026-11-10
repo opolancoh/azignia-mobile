@@ -58,10 +58,10 @@ export function AssigneePicker({ taskListId, canGiveOutside = false, meId, selec
           <ListRow
             key={m.userId}
             label={m.userId === meId ? t('assign.me', { name: m.displayName }) : m.displayName}
-            icon={<Avatar name={m.displayName} seed={m.userId} size={24} />}
+            icon={<Avatar name={m.displayName} color={m.avatarColor} size={24} />}
             detail={detail || undefined}
             selected={on}
-            onPress={() => onPick({ id: m.userId, displayName: m.displayName })}
+            onPress={() => onPick({ id: m.userId, displayName: m.displayName, avatarColor: m.avatarColor })}
             divider={i < people.length - 1 || !!selected || canGiveOutside}
           />
         );
@@ -72,7 +72,7 @@ export function AssigneePicker({ taskListId, canGiveOutside = false, meId, selec
           {outsider && (
             <ListRow
               label={outsider.displayName}
-              icon={isEmailAssignee(outsider.id) ? <Feather name="mail" size={18} color={colors.ink2} /> : <Avatar name={outsider.displayName} seed={outsider.id} size={24} />}
+              icon={isEmailAssignee(outsider.id) ? <Feather name="mail" size={18} color={colors.ink2} /> : <Avatar name={outsider.displayName} color={outsider.avatarColor} size={24} />}
               value={status ? t(`assign.status.${status}`) : undefined}
               selected
             />
@@ -80,7 +80,7 @@ export function AssigneePicker({ taskListId, canGiveOutside = false, meId, selec
           <PeoplePicker
             exclude={[...people.map((m) => m.userId), ...(selected ? [selected.id] : [])]}
             emailLabel={t('people.giveByEmail')}
-            onPickPerson={(p) => onPick({ id: p.id, displayName: p.displayName })}
+            onPickPerson={(p) => onPick({ id: p.id, displayName: p.displayName, avatarColor: p.avatarColor })}
             onEmail={(email) => onPick(emailAssignee(email))}
           />
           <Text variant="footnote" color="ink3" style={[styles.note, { marginTop: space.md }]}>{t('assign.outsideNote')}</Text>

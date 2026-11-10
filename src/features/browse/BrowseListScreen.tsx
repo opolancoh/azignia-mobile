@@ -57,7 +57,7 @@ const WHOLE_PAGE = 200;
 type Item =
   | { type: 'header'; key: string }
   | { type: 'group'; key: string; name: string; color: string; count?: number; danger?: boolean }
-  | { type: 'person'; key: string; id: Id | null; name: string; count: number; late: number }
+  | { type: 'person'; key: string; id: Id | null; name: string; avatarColor?: string | null; count: number; late: number }
   | { type: 'task'; key: string; task: TaskSummary }
   | { type: 'doneHead'; key: string; folded: boolean; count: number }
   | { type: 'done'; key: string; task: TaskSummary }
@@ -241,7 +241,8 @@ export function BrowseListScreen({ route }: StaticScreenProps<{ kind: BrowseList
     const rank = (k: string, n: number) => (k === '' ? 2 : k === meId ? 1 : -n / 10_000);
     [...groups.entries()].sort(([a, x], [b, y]) => rank(a, x.length) - rank(b, y.length)).forEach(([k, ts]) => {
       const name = k === '' ? t('browse.notAssigned') : k === meId ? t('browse.personYou') : (ts.find((x) => x.assignee)?.assignee?.displayName ?? '');
-      items.push({ type: 'person', key: `p-${k}`, id: k || null, name, count: ts.length, late: ts.filter((x) => dateGroup(x) === 'overdue').length });
+      const avatarColor = k === meId ? me?.avatarColor : ts.find((x) => x.assignee)?.assignee?.avatarColor;
+      items.push({ type: 'person', key: `p-${k}`, id: k || null, name, avatarColor, count: ts.length, late: ts.filter((x) => dateGroup(x) === 'overdue').length });
       push(`p-${k}`, ts);
     });
   } else if (listed && !pages.hasNextPage) {
@@ -264,7 +265,7 @@ export function BrowseListScreen({ route }: StaticScreenProps<{ kind: BrowseList
       tasks.forEach((task) => task.assignee && people.set(task.assignee.id, [...(people.get(task.assignee.id) ?? []), task]));
       [...people.values()].sort((a, b) => b.length - a.length).forEach((ts) => {
         const who = ts[0].assignee!;
-        items.push({ type: 'person', key: `p-${who.id}`, id: who.id, name: who.displayName, count: ts.length, late: 0 });
+        items.push({ type: 'person', key: `p-${who.id}`, id: who.id, name: who.displayName, avatarColor: who.avatarColor, count: ts.length, late: 0 });
         first(ts).forEach((task) => items.push({ type: 'task', key: task.id, task }));
       });
     } else {
@@ -322,7 +323,7 @@ export function BrowseListScreen({ route }: StaticScreenProps<{ kind: BrowseList
       case 'person':
         return (
           <Heading folds={scoped} folded={!!folded[item.key]} onPress={() => fold(item.key)}>
-            {item.id ? <Avatar name={item.name} seed={item.id} size={22} /> : <Feather name="user" size={18} color={colors.ink3} />}
+            {item.id ? <Avatar name={item.name} color={item.avatarColor} size={22} /> : <Feather name="user" size={18} color={colors.ink3} />}
             <Text variant="label" color="ink2" accessibilityRole="header">{item.name}</Text>
             <Text variant="label" color="ink3">{item.count}</Text>
             {item.late > 0 && <Text variant="label" color="danger">{t('browse.late', { count: item.late })}</Text>}

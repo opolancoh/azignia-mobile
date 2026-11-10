@@ -8,7 +8,7 @@ import type { Id } from '@/core/types';
 import { tasksApi } from '@/data/tasks/api';
 import { taskKeys } from '@/data/tasks/keys';
 import { useTags, useTaskLists } from '@/data/tasks/queries';
-import type { Member, TaskSummary } from '@/data/tasks/types';
+import type { Member, TaskSummary, UserRef } from '@/data/tasks/types';
 import { useMe } from '@/data/tenancy/queries';
 import { Avatar, DatePicker, sortByRecent, TagPicker, TaskListPicker, useRecentTags } from '@/shared/components';
 import { errorMessage } from '@/shared/i18n/errors';
@@ -75,7 +75,7 @@ function MovePage({ tasks, onPick }: { tasks: TaskSummary[]; onPick: Parameters<
   return <TaskListPicker taskLists={named} loading={lists.isPending} selectedId={from.size === 1 ? [...from][0] : undefined} onPick={onPick} />;
 }
 
-function AssignPage({ tasks, meId, onPick }: { tasks: TaskSummary[]; meId: Id; onPick(person: { id: Id; displayName: string } | null): void }) {
+function AssignPage({ tasks, meId, onPick }: { tasks: TaskSummary[]; meId: Id; onPick(person: UserRef | null): void }) {
   const { t } = useTranslation();
   const { space } = useTheme();
   // Each list's people, cached from Task detail or People (the same query as useMembers).
@@ -99,7 +99,7 @@ function AssignPage({ tasks, meId, onPick }: { tasks: TaskSummary[]; meId: Id; o
     <ScrollView>
       <Text variant="footnote" color="ink3" style={{ marginBottom: space.sm }}>{t('select.peopleIn', { lists: [...names.values()].filter(Boolean).join(', ') })}</Text>
       {common.map((m, i) => (
-        <ListRow key={m.userId} label={label(m)} icon={<Avatar name={m.displayName} seed={m.userId} size={24} />} onPress={() => onPick({ id: m.userId, displayName: m.displayName })} divider={i < common.length - 1 || assigned} />
+        <ListRow key={m.userId} label={label(m)} icon={<Avatar name={m.displayName} color={m.avatarColor} size={24} />} onPress={() => onPick({ id: m.userId, displayName: m.displayName, avatarColor: m.avatarColor })} divider={i < common.length - 1 || assigned} />
       ))}
       {assigned && <ListRow label={t('assign.unassign')} onPress={() => onPick(null)} chevron={false} divider={false} />}
       {!common.length && <Text variant="subhead" color="ink3">{t('select.nobodyInAll')}</Text>}
@@ -108,7 +108,7 @@ function AssignPage({ tasks, meId, onPick }: { tasks: TaskSummary[]; meId: Id; o
           <SectionLabel>{t('select.notInAll')}</SectionLabel>
           {some.map((m, i) => {
             const missing = listIds.findIndex((_, j) => !inList(j, m.userId));
-            return <ListRow key={m.userId} label={label(m)} icon={<Avatar name={m.displayName} seed={m.userId} size={24} />} detail={t('select.notIn', { name: names.get(listIds[missing]) ?? '' })} chevron={false} divider={i < some.length - 1} />;
+            return <ListRow key={m.userId} label={label(m)} icon={<Avatar name={m.displayName} color={m.avatarColor} size={24} />} detail={t('select.notIn', { name: names.get(listIds[missing]) ?? '' })} chevron={false} divider={i < some.length - 1} />;
           })}
         </View>
       )}
