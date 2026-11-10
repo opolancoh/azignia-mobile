@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Keyboard, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { addDays, nowIn } from '@/core/dates/localDate';
 import { firstRing, repeatBodyOf, ruleOf, type ReminderRule } from '@/core/dates/reminderRule';
@@ -17,10 +17,9 @@ import { useReminderText } from '@/shared/hooks/useReminderText';
 import { useReminderSheet } from '@/shared/quickAdd/reminderSheetStore';
 import { ClearButton, confirm, ListRow, PickGrid, SectionLabel, Sheet, SkeletonRow, Text, useTheme, useToast, warnHaptic, type SheetProps } from '@/shared/ui';
 
-import { NotesPage } from './NotesPage';
 import { RemindMePage } from './RemindMePage';
 
-type Page = 'form' | 'when' | 'notes';
+type Page = 'form' | 'when';
 
 interface Draft {
   title: string;
@@ -33,7 +32,7 @@ const once = (date: LocalDate, time: LocalTime): ReminderRule => ruleOf({ date, 
 /**
  * The Reminder sheet (06-mobile.md, M114, M163, D110): "remind me to X at Y". A title, Remind me as one choice in
  * four tiles, each its name and time (In 1 hour, This evening or Tonight, Tomorrow, then Custom, which opens the Remind
- * me page and then shows the rule, M166) and Notes; nothing else. From the +'s Reminder it adds one, shown at once (M100); from a reminder's row it edits it, with Make it a
+ * me page and then shows the rule, M166) and “+ Add notes” (M168); nothing else. From the +'s Reminder it adds one, shown at once (M100); from a reminder's row it edits it, with Make it a
  * task and Delete.
  */
 export function ReminderSheet() {
@@ -57,7 +56,7 @@ function EditReminder({ taskId }: { taskId: string }) {
 
 function ReminderForm({ task }: { task?: Task }) {
   const { t } = useTranslation();
-  const { colors, space, type } = useTheme();
+  const { colors, radius, space, type } = useTheme();
   const open = useReminderSheet((s) => s.open);
   const hide = useReminderSheet((s) => s.hide);
   const me = useMe().data;
@@ -76,6 +75,7 @@ function ReminderForm({ task }: { task?: Task }) {
   };
   const [draft, setDraft] = useState<Draft>(start);
   const [page, setPage] = useState<Page>('form');
+  const [notesOpen, setNotesOpen] = useState(false);
   const [beforePage, setBeforePage] = useState<Draft>(draft);
   const update = (changes: Partial<Draft>) => setDraft((d) => ({ ...d, ...changes }));
   const { describe } = useReminderText(now?.date);
@@ -140,7 +140,7 @@ function ReminderForm({ task }: { task?: Task }) {
     update(changes);
     setPage('form');
   };
-  const titles: Record<Exclude<Page, 'form'>, string> = { when: t('reminders.remindMe'), notes: t('quickAdd.fields.notes') };
+  const titles: Record<Exclude<Page, 'form'>, string> = { when: t('reminders.remindMe') };
   const quick = now ? quickReminders(now, true) : [];
   const picked = draft.rule && (quick.find(({ at }) => draft.rule!.often === 'once' && at.date === draft.rule!.date && at.time === draft.rule!.time)?.id ?? 'other');
   const header: Pick<SheetProps, 'title' | 'left' | 'right'> =
@@ -188,16 +188,28 @@ function ReminderForm({ task }: { task?: Task }) {
           {noTime && !draft.rule && (
             <Text variant="footnote" color="danger" accessibilityLiveRegion="polite" style={{ marginTop: space.sm }}>{t('reminders.needsTime')}</Text>
           )}
-          <View style={[styles.divider, { backgroundColor: colors.line, marginTop: space.md }]} />
-          <ListRow
-            label={t('quickAdd.fields.notes')}
-            icon={<Feather name="align-left" size={20} color={draft.notes.trim() ? colors.accent : colors.ink3} />}
-            value={draft.notes.trim() ? <Text variant="bodyMedium" numberOfLines={1}>{draft.notes.trim()}</Text> : undefined}
-            onPress={() => openPage('notes')}
-            onClear={draft.notes.trim() ? () => update({ notes: '' }) : undefined}
-            clearLabel={t('quickAdd.clearNotes')}
-            divider={!!task}
-          />
+          {/* Notes behind a link (M168): most reminders have none; a tap turns it into the box, typed in place. */}
+          {notesOpen || draft.notes ? (
+            <TextInput
+              value={draft.notes}
+              onChangeText={(notes) => update({ notes })}
+              placeholder={t('quickAdd.fields.notes')}
+              placeholderTextColor={colors.ink3}
+              selectionColor={colors.accent}
+              accessibilityLabel={t('quickAdd.fields.notes')}
+              autoFocus={notesOpen}
+              multiline
+              maxLength={taskLimits.notesMax}
+              textAlignVertical="top"
+              style={[styles.notes, { marginTop: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: colors.surface2, fontFamily: type.body.fontFamily, fontSize: type.body.fontSize, color: colors.ink }]}
+            />
+          ) : (
+            <Pressable onPress={() => setNotesOpen(true)} accessibilityRole="button" hitSlop={8} style={[styles.addNotes, { gap: space.xs, marginTop: space.md }]}>
+              <Feather name="plus" size={18} color={colors.accent} />
+              <Text variant="bodyMedium" color="accent">{t('reminders.addNotes')}</Text>
+            </Pressable>
+          )}
+          {task && <View style={[styles.divider, { backgroundColor: colors.line, marginTop: space.md }]} />}
           {task && <ListRow label={t('reminders.makeTask')} icon={<Feather name="check-circle" size={20} color={colors.accent} />} onPress={makeTask} />}
           {task && <ListRow label={t('reminders.delete')} icon={<Feather name="trash-2" size={20} color={colors.danger} />} onPress={() => void del()} divider={false} />}
         </ScrollView>
@@ -205,7 +217,6 @@ function ReminderForm({ task }: { task?: Task }) {
 
       {page === 'when' && now && <RemindMePage start={draft.rule ?? once(addDays(now.date, 1), '09:00')} now={now} onSet={(rule) => pick({ rule })} />}
 
-      {page === 'notes' && <NotesPage value={draft.notes} onChange={(notes) => update({ notes })} />}
     </Sheet>
   );
 }
@@ -217,4 +228,6 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center' },
   clear: { marginVertical: 0 },
   divider: { height: StyleSheet.hairlineWidth },
+  notes: { minHeight: 72, maxHeight: 160 },
+  addNotes: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', paddingVertical: 4 },
 });

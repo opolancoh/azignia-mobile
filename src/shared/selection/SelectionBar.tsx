@@ -62,7 +62,7 @@ export function SelectionBar({ insetBottom = false }: { insetBottom?: boolean })
 
   const actions: { icon: IconName; label: string; run(): void }[] = [
     { icon: 'check-circle', label: t('select.complete'), run: bulk.complete },
-    { icon: 'flag', label: t(allFlagged ? 'select.unflag' : 'select.flag'), run: bulk.flag },
+    { icon: 'star', label: t(allFlagged ? 'select.unflag' : 'select.flag'), run: bulk.flag },
     { icon: 'calendar', label: t('select.date'), run: () => show('date') },
     { icon: 'user', label: t('select.assign'), run: () => show('assign') },
     { icon: 'folder', label: t('select.move'), run: () => show('move') },

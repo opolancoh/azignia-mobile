@@ -2,6 +2,7 @@ export { TaskListIcon } from './TaskListIcon';
 export { TaskListPicker } from './TaskListPicker';
 export { DatePicker } from './DatePicker';
 export { ReminderIcon } from './ReminderIcon';
+export { StarIcon } from './StarIcon';
 export { TagPicker } from './tags/TagPicker';
 export { TagsRow } from './tags/TagsRow';
 export { sortByRecent, type TagItem } from './tags/tagItems';

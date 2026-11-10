@@ -2,6 +2,7 @@ export { Button, type ButtonProps } from './Button';
 export { Capsules, type CapsuleOption, type CapsulesProps } from './Capsules';
 export { ClearButton, type ClearButtonProps } from './ClearButton';
 export { ColorDot, faint } from './ColorDot';
+export { LineIcon, type LineIconName } from './LineIcon';
 export { ActionSheetHost, chooseAction, type ActionChoice } from './ActionSheet';
 export { confirm, inform, type ConfirmOptions } from './confirm';
 export { askReason, ReasonSheetHost, type AskReasonOptions } from './ReasonSheet';

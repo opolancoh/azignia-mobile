@@ -18,7 +18,7 @@ import { useMembers, useTask, useTaskLists } from '@/data/tasks/queries';
 import { isEmailAssignee, taskLimits, type Comment, type Task, type UserRef } from '@/data/tasks/types';
 import { useMe } from '@/data/tenancy/queries';
 import { LoadError } from '@/shared/components/LoadError';
-import { Avatar, askDecline, CheckCircle, ReminderIcon, TagsRow } from '@/shared/components';
+import { Avatar, askDecline, CheckCircle, ReminderIcon, StarIcon, TagsRow } from '@/shared/components';
 import { useHoldActions } from '@/shared/hold/useHoldActions';
 import { useDateLabels } from '@/shared/hooks/useDateLabels';
 import { errorMessage } from '@/shared/i18n/errors';
@@ -347,7 +347,7 @@ export function TaskDetailScreen({ route }: StaticScreenProps<{ taskId: Id; comm
           accessibilityLabel={t('taskDetail.important')}
           style={styles.flag}
         >
-          <Feather name="flag" size={22} color={fields.isImportant ? colors.danger : colors.ink3} />
+          <StarIcon size={22} color={fields.isImportant ? colors.warn : colors.ink3} filled={fields.isImportant} />
         </Pressable>
       </View>
 

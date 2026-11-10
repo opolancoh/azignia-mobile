@@ -12,7 +12,7 @@ import { newTaskId, useCreateTask } from '@/data/tasks/mutations';
 import { useAssignableTaskLists, useTaskLists, useTags } from '@/data/tasks/queries';
 import { emailAssignee, isEmailAssignee, taskLimits, type UserRef } from '@/data/tasks/types';
 import { useSessionStore } from '@/shared/session/sessionStore';
-import { AssigneePicker, Avatar, givesOutside, PeoplePicker, TaskListIcon, TaskListPicker, DatePicker, ReminderIcon, sortByRecent, TagPicker, TagsRow, useRecentTags, type TagItem } from '@/shared/components';
+import { AssigneePicker, Avatar, givesOutside, PeoplePicker, TaskListIcon, TaskListPicker, DatePicker, ReminderIcon, sortByRecent, StarIcon, TagPicker, TagsRow, useRecentTags, type TagItem } from '@/shared/components';
 import { useDateLabels } from '@/shared/hooks/useDateLabels';
 import { ClearButton, ListRow, Sheet, Text, useTheme, useToast, warnHaptic, type SheetProps } from '@/shared/ui';
 
@@ -195,7 +195,7 @@ function QuickAddForm({ onOpenTask }: { onOpenTask(taskId: string): void }) {
       : { title: titles[page], left: back };
 
   const barItems: BarItem[] = [
-    { key: 'important', icon: 'flag', label: t('quickAdd.fields.important'), value: draft.isImportant ? t('quickAdd.on') : undefined, danger: true, onPress: () => update({ isImportant: !draft.isImportant }) },
+    { key: 'important', icon: 'star', label: t('quickAdd.fields.important'), value: draft.isImportant ? t('quickAdd.on') : undefined, warn: true, onPress: () => update({ isImportant: !draft.isImportant }) },
     { key: 'due', icon: 'calendar', label: t('quickAdd.fields.dueDate'), value: draft.dueDate && dayText(draft.dueDate), onPress: () => openPage('due') },
     { key: 'reminder', icon: 'reminder', label: t('quickAdd.fields.reminder'), value: reminder ? reminderText(reminder) : undefined, onPress: () => openPage('reminder') },
     ...(canAssign ? [{ key: 'assignee', icon: 'user' as const, label: t('quickAdd.fields.assignee'), value: draft.assignee?.displayName, onPress: () => openPage(startList ? 'assignee' : 'person') }] : []),
@@ -270,7 +270,7 @@ function QuickAddForm({ onOpenTask }: { onOpenTask(taskId: string): void }) {
             {draft.isImportant && (
               <ListRow
                 label={t('quickAdd.fields.important')}
-                icon={<Feather name="flag" size={20} color={colors.danger} />}
+                icon={<StarIcon size={20} color={colors.warn} filled />}
                 strong
                 onPress={() => update({ isImportant: false })}
                 onClear={() => update({ isImportant: false })}

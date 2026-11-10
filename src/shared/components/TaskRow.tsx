@@ -14,6 +14,8 @@ import { selectable as canSelect, notSelectableKey, useRowSelection, useSelectio
 import { useSessionStore } from '@/shared/session/sessionStore';
 import { Pill, radius, Text, useTheme, useToast } from '@/shared/ui';
 
+import { StarIcon } from './StarIcon';
+
 import { Avatar } from './Faces';
 import { ReminderIcon } from './ReminderIcon';
 import { SnoozePill } from './SnoozePill';
@@ -47,7 +49,7 @@ export interface TaskRowProps {
 
 /**
  * A task in any list (06-mobile.md, HIG rules: every task row): round checkbox, the title (2 lines at most), the meta line
- * (`TaskMeta`), then at the right a red flag when important (M44), the initials of whoever has it, you included, except yours
+ * (`TaskMeta`), then at the right an amber star when important (M169), the initials of whoever has it, you included, except yours
  * in the Inbox (M44, D88), and at most one action (`action`, or Confirm on a task its assignee completed for the user, D71).
  * Ticking moves the row into Completed at once, its circle spinning until the answer, and back if the API says no (M75).
  * On hold (D91, M80): a pause icon instead of the circle (Resume, Complete, Edit the reason). Bulk actions (M81, `selectable`):
@@ -209,7 +211,7 @@ export function TaskMeta({ task, today, showDue = false, showTime = false, showL
   );
 }
 
-/** The right of a task row: a red flag when important (M44), then whoever has it, you included (M44), except you in the Inbox, which is only ever yours (D88); a mail icon for someone invited. */
+/** The right of a task row: an amber star when important (M169), then whoever has it, you included (M44), except you in the Inbox, which is only ever yours (D88); a mail icon for someone invited. */
 export function TaskMarks({ task, hideFace = false }: { task: TaskSummary; hideFace?: boolean }) {
   const { t } = useTranslation();
   const { colors, space } = useTheme();
@@ -219,7 +221,7 @@ export function TaskMarks({ task, hideFace = false }: { task: TaskSummary; hideF
   if (!task.isImportant && !who && !invited) return null;
   return (
     <View style={[styles.end, { gap: space.sm }]}>
-      {task.isImportant && <Feather name="flag" size={15} color={colors.danger} accessibilityLabel={t('taskRow.important')} />}
+      {task.isImportant && <View accessible accessibilityLabel={t('taskRow.important')}><StarIcon size={15} color={colors.warn} filled /></View>}
       {invited && (
         <View accessible accessibilityLabel={`${t('taskRow.invited')} · ${task.invitedEmail}`} style={[styles.mail, { backgroundColor: colors.surface2 }]}>
           <Feather name="mail" size={12} color={colors.ink2} />

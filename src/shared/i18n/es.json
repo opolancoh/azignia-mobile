@@ -571,6 +571,7 @@
     "noMatch": "Ninguna etiqueta coincide."
   },
   "reminders": {
+    "addNotes": "Añadir notas",
     "added": "Añadido a Recordatorios; suena a esa hora",
     "title": "Recordatorio",
     "onlyYou": "Solo tú lo recibes. Una fecha límite no pone un recordatorio; se eligen por separado.",
