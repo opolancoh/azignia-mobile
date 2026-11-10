@@ -31,7 +31,8 @@ src/shared/
 │   └── NetworkLogAccess.tsx  Mounted in App: records, and allows error details, only while /me has a platform role
 ├── perf/                  Temporary, to find what heats the phone; remove once found
 │   ├── counters.ts        Running shimmers and spinners, requests, retries, failures, pushes (Skeleton, Spinner, PushWatcher add to them)
-│   └── perfLog.ts         The Perf log: one sample every 10 s while recording (perfRecorder counts the API calls), the last 30 minutes
+│   ├── timers.ts          Wraps the global timers: timeouts waiting, intervals running, animation frames asked for
+│   └── perfLog.ts         The Perf log: one sample every 10 s while recording (perfRecorder counts the API calls; screens open, JS heap, battery), the last 30 minutes
 ├── links/
 │   └── pendingLinkStore.ts  A join link kept until someone is signed in; an invitation's email for sign-up (D95)
 ├── selection/             Bulk actions (M81)

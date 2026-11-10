@@ -22,6 +22,7 @@ import { AddMenu } from '@/features/quick-add/AddMenu';
 import { QuickAddSheet } from '@/features/quick-add/QuickAddSheet';
 import { ReminderSheet } from '@/features/quick-add/ReminderSheet';
 import { installErrorCapture } from '@/shared/errors/captureErrors';
+import { configurePerfLog, openScreens } from '@/shared/perf/perfLog';
 import { addScreenCrumb } from '@/shared/errors/breadcrumbs';
 import { ErrorBoundary } from '@/shared/errors/ErrorBoundary';
 import { BulkSheet } from '@/shared/selection/BulkSheet';
@@ -46,6 +47,7 @@ import { tokenManager } from './services';
 SplashScreen.preventAutoHideAsync();
 // Errors anywhere are saved and sent (Error reports, M89); a fatal one shows Something went wrong.
 installErrorCapture();
+configurePerfLog({ screens: () => openScreens(navigationRef.isReady() ? navigationRef.getRootState() : undefined) });
 
 export function App() {
   return (
