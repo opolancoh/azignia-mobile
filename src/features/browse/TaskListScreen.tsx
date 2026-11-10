@@ -7,7 +7,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { todayIn } from '@/core/dates/localDate';
 import type { Id } from '@/core/types';
-import { useCompleteTask, useReopenTask } from '@/data/tasks/mutations';
+import { useCompleteTask } from '@/data/tasks/mutations';
 import { useTaskLists, useMembers, useTasks, useTaskPages, useTeams } from '@/data/tasks/queries';
 import type { TaskSummary } from '@/data/tasks/types';
 import { useMe } from '@/data/tenancy/queries';
@@ -16,7 +16,7 @@ import { errorMessage } from '@/shared/i18n/errors';
 import { SelectionAll, SelectionBar, SelectionCancel, SelectionTitle } from '@/shared/selection/SelectionBar';
 import { selectable, useSelectionScope } from '@/shared/selection/selectionStore';
 import { useSessionStore } from '@/shared/session/sessionStore';
-import { ColorDot, HeaderButton, listColor, Notice, Screen, Skeleton, SkeletonIcons, SkeletonRow, Text, useTheme, useToast } from '@/shared/ui';
+import { ColorDot, HeaderButton, listColor, Notice, Screen, Skeleton, SkeletonIcons, SkeletonRow, Text, useTheme } from '@/shared/ui';
 import { useQuickAdd } from '@/shared/quickAdd/quickAddStore';
 import { usePullRefresh } from '@/shared/hooks/usePullRefresh';
 
@@ -72,13 +72,8 @@ export function TaskListScreen({ route }: StaticScreenProps<{ taskListId: Id; ba
   const listKind = useListKind();
   const refreshControl = usePullRefresh(tasks, held, done, members, taskLists);
   const complete = useCompleteTask();
-  const reopen = useReopenTask();
   const toggleDone = () => userId && useFoldedLists.getState().setFolded(userId, taskListId, !folded);
-  // Completing hides the task while Completed is folded, so it offers Undo (M56); open, the task shows up there.
-  const completeTask = (task: TaskSummary) =>
-    complete.mutate(task, {
-      onSuccess: () => folded && useToast.getState().show({ message: t('browse.completedToast', { title: task.title }), action: { label: t('common.undo'), onPress: () => reopen.mutate(task) } }),
-    });
+  const completeTask = (task: TaskSummary) => complete.mutate(task);
   const { listMenu } = useBrowseMenus();
   const teams = useTeams().data;
   const team = taskList?.team ? teams?.find((x) => x.id === taskList.team!.id) : undefined;

@@ -68,7 +68,7 @@ export function TaskRow({ task, today, showDue = false, showTime = false, showLi
   const confirm = useConfirmTask();
   const awaiting = task.awaitsConfirmation;
   const check = useTaskCheck(task, onComplete);
-  const ticked = awaiting;
+  const ticked = awaiting || check.lingering;
   const held = task.status === 'onHold';
   const holds = useHoldActions();
   const selection = useRowSelection(task.id);
@@ -107,7 +107,7 @@ export function TaskRow({ task, today, showDue = false, showTime = false, showLi
             <CheckCircle checked={ticked} saving={check.spinning} onPress={complete} label={t('taskRow.complete', { title: task.title })} />
           )}
           <View style={styles.main}>
-            <Text variant="bodyMedium" numberOfLines={2} style={ticked ? { color: colors.ink3 } : undefined}>
+            <Text variant="bodyMedium" numberOfLines={2} style={check.lingering ? { color: colors.ink3, textDecorationLine: 'line-through' } : ticked ? { color: colors.ink3 } : undefined}>
               {task.title}
             </Text>
             <TaskMeta task={task} today={today} showDue={showDue} showTime={showTime} showList={showList} showAssignment={showAssignment} outside={outside} />

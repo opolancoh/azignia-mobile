@@ -48,7 +48,8 @@ export function SearchRow({ task, match, words, today, onPress }: { task: TaskSu
   const done = task.status === 'completed';
   const held = task.status === 'onHold';
   const holds = useHoldActions();
-  const { saving, tap: toggle } = useTaskCheck(task, (x) => (x.status === 'completed' ? reopen.mutate(x) : complete.mutate(x)));
+  const { saving, lingering, tap: toggle } = useTaskCheck(task, (x) => (x.status === 'completed' ? reopen.mutate(x) : complete.mutate(x)));
+  const ticked = done || lingering;
   const selection = useRowSelection(task.id);
   const pickable = selectable(task);
   const selecting = selection.selecting;
@@ -72,10 +73,10 @@ export function SearchRow({ task, match, words, today, onPress }: { task: TaskSu
               <Feather name="pause-circle" size={22} color={colors.warn} />
             </Pressable>
           ) : (
-            <CheckCircle checked={done} saving={saving} onPress={toggle} label={t(done ? 'search.reopen' : 'taskRow.complete', { title: task.title })} />
+            <CheckCircle checked={ticked} saving={saving} onPress={toggle} label={t(done ? 'search.reopen' : 'taskRow.complete', { title: task.title })} />
           )}
           <View style={styles.main}>
-            <Highlight text={task.title} words={words} lines={2} color={done ? 'ink3' : 'ink'} strong={done ? 'ink2' : 'heading'} />
+            <Highlight text={task.title} words={words} lines={2} color={ticked ? 'ink3' : 'ink'} strong={ticked ? 'ink2' : 'heading'} />
             {match && <MatchLine match={match} task={task} words={words} />}
             <TaskMeta task={task} today={today} showDue />
           </View>

@@ -14,6 +14,8 @@ export interface ToastMessage {
   action?: { label: string; onPress(): void };
   /** Left of the message; the toast becomes a capsule (Can't connect, M90). */
   icon?: ComponentProps<typeof Feather>['name'];
+  /** A ✓ before the message, in the action's color (Completed, M170). */
+  check?: boolean;
   /** A tap on the message (Can't connect's details for support and admin, M119). */
   onPress?(): void;
 }
@@ -67,6 +69,7 @@ export function ToastHost() {
         ]}
       >
         {current.icon && <Feather name={current.icon} size={17} color={colors.toastInk} />}
+        {current.check && <Feather name="check" size={18} color={colors.toastAction} style={{ marginRight: -space.xs }} />}
         <Text
           variant="callout"
           onPress={current.onPress && (() => { current.onPress!(); hide(); })}
