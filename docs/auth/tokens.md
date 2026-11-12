@@ -68,7 +68,7 @@ The refresh is refused when the session is over on the server:
 | "Sign out of all devices" | `logout all devices` |
 | Password changed or reset (every session ends) | `password changed`, `password reset` |
 | Account deactivated | `user deactivated` (`403`) |
-| A refresh token was used twice (looks stolen) | `refresh token reused` |
+| A refresh token was used twice (looks stolen; within 60 s, while its replacement is unused, it's renewed instead, D133) | `refresh token reused` |
 | The refresh token wasn't used for 30 days (it expired) | — |
 | 90 days since sign-in | `maximum age reached` |
 
