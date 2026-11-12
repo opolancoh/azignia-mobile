@@ -1,11 +1,12 @@
 import { Feather } from '@expo/vector-icons';
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Keyboard, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { addDays, nowIn } from '@/core/dates/localDate';
 import { firstRing, repeatBodyOf, ruleOf, type ReminderRule } from '@/core/dates/reminderRule';
-import { quickReminders } from '@/core/dates/reminders';
+import { quickReminders, snoozeUntil, type SnoozeId } from '@/core/dates/reminders';
 import type { LocalDate, LocalTime } from '@/core/types';
 import { isReadable } from '@/core/validation/rules';
 import { newTaskId, useCreateTask, useDeleteTask, useReminderActions } from '@/data/tasks/mutations';
@@ -14,8 +15,10 @@ import { taskLimits, type Task } from '@/data/tasks/types';
 import { useMe } from '@/data/tenancy/queries';
 import { useDateLabels } from '@/shared/hooks/useDateLabels';
 import { useReminderText } from '@/shared/hooks/useReminderText';
+import { toastError } from '@/shared/i18n/errors';
+import { runReminderAction } from '@/shared/notifications/reminderActions';
 import { useReminderSheet } from '@/shared/quickAdd/reminderSheetStore';
-import { ClearButton, confirm, ListRow, PickGrid, SectionLabel, Sheet, SkeletonRow, Text, useTheme, useToast, warnHaptic, type SheetProps } from '@/shared/ui';
+import { Button, ClearButton, confirm, ListRow, PickGrid, SectionLabel, Sheet, SkeletonRow, Text, useTheme, useToast, warnHaptic, type SheetProps } from '@/shared/ui';
 
 import { RemindMePage } from './RemindMePage';
 
@@ -33,7 +36,7 @@ const once = (date: LocalDate, time: LocalTime): ReminderRule => ruleOf({ date, 
  * The Reminder sheet (06-mobile.md, M114, M163, D110): "remind me to X at Y". A title, Remind me as one choice in
  * four tiles, each its name and time (In 1 hour, This evening or Tonight, Tomorrow, then Custom, which opens the Remind
  * me page and then shows the rule, M166) and “+ Add notes” (M168); nothing else. From the +'s Reminder it adds one, shown at once (M100); from a reminder's row it edits it, with Make it a
- * task and Delete.
+ * task and Delete. One that has rung and isn't done opens on Done and Snooze first, with Edit for the form (M175).
  */
 export function ReminderSheet() {
   const session = useReminderSheet((s) => s.session);
@@ -46,10 +49,62 @@ function EditReminder({ taskId }: { taskId: string }) {
   const open = useReminderSheet((s) => s.open);
   const hide = useReminderSheet((s) => s.hide);
   const task = useTask(taskId);
+  const me = useMe().data;
+  const [editing, setEditing] = useState(false);
+  if (task.data && me && !editing && hasRung(task.data, me.timeZone)) return <RangReminder task={task.data} timeZone={me.timeZone} onEdit={() => setEditing(true)} />;
   if (task.data) return <ReminderForm task={task.data} />;
   return (
     <Sheet visible={open} size="fit" onDismiss={hide} dismissLabel={t('quickAdd.close')} title={t('reminders.edit')} left={{ label: t('quickAdd.cancel'), onPress: hide }}>
       <View>{[70, 55].map((w) => <SkeletonRow key={w} width={w} />)}</View>
+    </Sheet>
+  );
+}
+
+/** When it rings now, local "YYYY-MM-DDTHH:mm": its snooze, else its date and time. */
+const ringsAt = (task: Task) => task.reminder && (task.reminder.snoozedUntil?.slice(0, 16) ?? `${task.reminder.date}T${task.reminder.time.slice(0, 5)}`);
+
+function hasRung(task: Task, timeZone: string) {
+  const at = ringsAt(task);
+  const now = nowIn(timeZone);
+  return task.status === 'open' && !!at && at <= `${now.date}T${now.time}`;
+}
+
+const SNOOZES: SnoozeId[] = ['tenMinutes', 'oneHour', 'tomorrow'];
+
+/** A reminder that rang (M175): what it is and when, then Done, Snooze's three choices, and Edit for the form. */
+function RangReminder({ task, timeZone, onEdit }: { task: Task; timeZone: string; onEdit(): void }) {
+  const { t } = useTranslation();
+  const { space } = useTheme();
+  const queryClient = useQueryClient();
+  const open = useReminderSheet((s) => s.open);
+  const hide = useReminderSheet((s) => s.hide);
+  const now = nowIn(timeZone);
+  const labels = useDateLabels(now.date);
+  const at = ringsAt(task)!;
+  const rang = at.slice(0, 10) === now.date ? labels.time(at.slice(11)) : labels.reminder({ date: at.slice(0, 10), time: at.slice(11) });
+
+  const act = (action: 'done' | SnoozeId) => {
+    hide();
+    if (action === 'done') useToast.getState().show({ message: t('reminders.done'), check: true });
+    else {
+      const until = snoozeUntil(action, now);
+      useToast.getState().show({ message: t('reminders.snoozed', { time: until.slice(0, 10) === now.date ? labels.time(until.slice(11, 16)) : labels.reminder({ date: until.slice(0, 10), time: until.slice(11, 16) }) }) });
+    }
+    runReminderAction(action, task.id, queryClient).catch(toastError);
+  };
+
+  return (
+    <Sheet visible={open} size="fit" onDismiss={hide} dismissLabel={t('quickAdd.close')} title={t('reminders.reminder')} left={{ label: t('quickAdd.close'), onPress: hide }} right={{ label: t('reminders.editLink'), onPress: onEdit }}>
+      <View style={{ gap: space.md, paddingBottom: space.md }}>
+        <View style={{ gap: space.xs }}>
+          <Text variant="headline" color="heading">{task.title}</Text>
+          <Text variant="subhead" color="ink2">{t('reminders.rangAt', { when: rang })}</Text>
+          {!!task.notes && <Text variant="body" color="ink2" numberOfLines={4}>{task.notes}</Text>}
+        </View>
+        <Button title={t('reminders.done')} onPress={() => act('done')} />
+        <SectionLabel>{t('reminders.snooze')}</SectionLabel>
+        <PickGrid across={3} accessibilityLabel={t('reminders.snooze')} cells={SNOOZES.map((id) => ({ key: id, label: t(id === 'tomorrow' ? 'reminders.tomorrowMorning' : `reminders.${id}`) }))} onPick={(key) => act(key as SnoozeId)} />
+      </View>
     </Sheet>
   );
 }

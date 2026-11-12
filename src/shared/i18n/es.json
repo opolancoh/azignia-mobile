@@ -572,6 +572,8 @@
     "noMatch": "Ninguna etiqueta coincide."
   },
   "reminders": {
+    "rangAt": "Sonó {{when}}",
+    "editLink": "Editar",
     "addNotes": "Añadir notas",
     "added": "Añadido a Recordatorios; suena a esa hora",
     "title": "Recordatorio",

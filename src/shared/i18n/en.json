@@ -572,6 +572,8 @@
     "noMatch": "No tags match."
   },
   "reminders": {
+    "rangAt": "Rang {{when}}",
+    "editLink": "Edit",
     "addNotes": "Add notes",
     "added": "Added to Reminders; it rings at that time",
     "title": "Reminder",
