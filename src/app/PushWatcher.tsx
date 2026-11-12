@@ -21,6 +21,7 @@ import { useReminderSheet } from '@/shared/quickAdd/reminderSheetStore';
 import { useSessionStore } from '@/shared/session/sessionStore';
 
 import { navigationRef } from './LinkWatcher';
+import { showPushToast } from './pushToast';
 
 /**
  * A mutation that makes notifications worth allowing (D97): `meta.asksNotifications(variables, me)` true after it
@@ -84,7 +85,7 @@ async function openTapped(data: Record<string, unknown>, queryClient: QueryClien
 
 /**
  * Push on this phone (D97), mounted while signed in: registers the token (at launch, on coming back, once allowed, when
- * it changes); with the app open a push only refreshes the bell and the screens (its task's detail and comments too, M88); keeps the icon's badge at the unread
+ * it changes); with the app open a push refreshes the bell and the screens (its task's detail and comments too, M88) and may show a toast (M173); keeps the icon's badge at the unread
  * count; opens what a tapped push or reminder is about; and shows our sheet after a change that makes notifications worth it.
  */
 export function PushWatcher() {
@@ -124,6 +125,7 @@ export function PushWatcher() {
         void queryClient.invalidateQueries({ queryKey: taskKeys.detail(data.taskId) });
         void queryClient.invalidateQueries({ queryKey: taskKeys.comments(data.taskId) });
       }
+      showPushToast(n.request.content.title, n.request.content.body, data, () => void openTapped(data, queryClient));
     });
     // Opened by tapping one while closed (or signed out: it waits for sign-in), then any tap while running.
     Notifications.getLastNotificationResponseAsync().then((response) => {

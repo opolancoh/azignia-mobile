@@ -840,7 +840,8 @@
     "commented": "{{actor}} commented on {{task}}: “{{text}}”",
     "mentioned": "{{actor}} mentioned you in {{task}}: “{{text}}”",
     "joinedByLink": "{{other}} joined {{subject}} with the invite link",
-    "invitationDeclined": "{{other}} declined your invitation to {{subject}}"
+    "invitationDeclined": "{{other}} declined your invitation to {{subject}}",
+    "reminderDue": "Reminder: {{task}}"
   },
   "invitation": {
     "joinAs": "You join as",
@@ -1309,6 +1310,8 @@
     "fromSpacesBody": "Paste an invite link someone sent you"
   },
   "push": {
+    "view": "View",
+    "newInActivity": "{{count}} new in Activity",
     "channel": "Updates",
     "taskGone": "This task is no longer available",
     "askTitle": "Get told when someone gives you a task or replies",

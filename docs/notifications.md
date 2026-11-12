@@ -127,7 +127,7 @@ Important, tell nobody in any channel. So do edits to an assigned task other tha
 | The bell on Home | `src/features/today/components/ActivityBell.tsx` |
 | Home's Requests | `src/features/today/components/RequestRows.tsx`, `todaySections.ts` (`GET /home`) |
 | Where a notification leads | `src/shared/components/useActivityState.ts` (`activityState`, `openActivityGo`) |
-| Push: registering, received, taps, badge, the ask | `src/app/PushWatcher.tsx`, `src/shared/notifications/` (`push.ts`, `permission.ts`, `NotificationAskSheet.tsx`) |
+| Push: registering, received, taps, badge, the ask, the toast with the app open (M173) | `src/app/PushWatcher.tsx`, `src/app/pushToast.ts`, `src/shared/notifications/` (`push.ts`, `permission.ts`, `NotificationAskSheet.tsx`) |
 | A sign-out made offline, sent later | `src/shared/session/pendingSignOut.ts` |
 | A gone task after a push | `src/features/task/TaskDetailScreen.tsx` (`fromPush`) |
 | No banner while open | `src/shared/notifications/reminders.ts` (`setNotificationHandler`, `isPush`) |

@@ -23,7 +23,8 @@ export type NotificationKind =
   | 'commented'
   | 'mentioned'
   | 'joinedByLink'
-  | 'invitationDeclined';
+  | 'invitationDeclined'
+  | 'reminderDue';
 
 /**
  * One notification (GET /notifications). Names are read when listed, so a renamed task shows its current title;

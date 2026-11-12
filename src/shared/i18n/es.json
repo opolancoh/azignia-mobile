@@ -837,7 +837,8 @@
     "commented": "{{actor}} comentó en {{task}}: “{{text}}”",
     "mentioned": "{{actor}} te mencionó en {{task}}: “{{text}}”",
     "joinedByLink": "{{other}} se unió a {{subject}} con el enlace de invitación",
-    "invitationDeclined": "{{other}} rechazó tu invitación a {{subject}}"
+    "invitationDeclined": "{{other}} rechazó tu invitación a {{subject}}",
+    "reminderDue": "Recordatorio: {{task}}"
   },
   "invitation": {
     "joinAs": "Te unes como",
@@ -1333,6 +1334,8 @@
     "fromSpacesBody": "Pega un enlace de invitación que te enviaron"
   },
   "push": {
+    "view": "Ver",
+    "newInActivity": "{{count}} nuevas en Actividad",
     "channel": "Novedades",
     "taskGone": "Esta tarea ya no está disponible",
     "askTitle": "Entérate cuando alguien te asigne una tarea o te responda",
