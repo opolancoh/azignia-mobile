@@ -2,11 +2,12 @@ import { Feather } from '@expo/vector-icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { limits } from '@/core/validation/limits';
 import { isCode } from '@/core/validation/rules';
 import { errorMessage } from '@/shared/i18n/errors';
-import { Button, Notice, Screen, Text, useTheme } from '@/shared/ui';
+import { Button, Notice, Screen, Text, useMissing, useTheme } from '@/shared/ui';
 
 import { CodeInput } from './CodeInput';
 
@@ -29,6 +30,7 @@ export function CodeStep({ email, submitLabel, onSubmit, pending, error, onEdit,
   const { t } = useTranslation();
   const { colors, radius, space } = useTheme();
   const [code, setCode] = useState('');
+  const missing = useMissing();
   const [resend, setResend] = useState<{ state: 'idle' | 'sending' | 'sent' } | { state: 'failed'; error: unknown }>({ state: 'idle' });
 
   async function resendCode() {
@@ -43,10 +45,12 @@ export function CodeStep({ email, submitLabel, onSubmit, pending, error, onEdit,
   }
 
   function submit(value = code) {
-    if (isCode(value) && !pending) onSubmit(value);
+    if (pending) return;
+    if (!isCode(value)) return missing.flag();
+    onSubmit(value);
   }
 
-  const message = error ? errorMessage(error) : undefined;
+  const message = error ? errorMessage(error) : missing.missed && !isCode(code) ? t('auth.verify.needsCode', { length: limits.codeLength }) : undefined;
 
   return (
     <Screen scroll edges={['bottom']}>
@@ -62,6 +66,7 @@ export function CodeStep({ email, submitLabel, onSubmit, pending, error, onEdit,
         {resend.state === 'sent' && !error && <Notice tone="info">{t('auth.verify.resent', { email })}</Notice>}
         {resend.state === 'failed' && <Notice>{errorMessage(resend.error)}</Notice>}
 
+        <Animated.View style={missing.shakeStyle}>
         <CodeInput
           value={code}
           length={limits.codeLength}
@@ -73,6 +78,7 @@ export function CodeStep({ email, submitLabel, onSubmit, pending, error, onEdit,
           }}
           onFilled={submit}
         />
+        </Animated.View>
         {message && (
           <Text variant="footnote" color="danger" accessibilityLiveRegion="polite">
             {message}
@@ -80,7 +86,7 @@ export function CodeStep({ email, submitLabel, onSubmit, pending, error, onEdit,
         )}
 
         <View style={{ marginTop: space.sm }}>
-          <Button title={submitLabel} onPress={() => submit()} disabled={!isCode(code)} loading={pending} />
+          <Button title={submitLabel} onPress={() => submit()} loading={pending} />
         </View>
 
         <View style={styles.resend}>

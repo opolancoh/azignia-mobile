@@ -2,6 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Keyboard, ScrollView, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { nowIn } from '@/core/dates/localDate';
 import type { ReminderChoice } from '@/core/dates/reminders';
@@ -14,7 +15,7 @@ import { emailAssignee, isEmailAssignee, taskLimits, type UserRef } from '@/data
 import { useSessionStore } from '@/shared/session/sessionStore';
 import { AssigneePicker, Avatar, givesOutside, PeoplePicker, TaskListIcon, TaskListPicker, DatePicker, ReminderIcon, sortByRecent, StarIcon, TagPicker, TagsRow, useRecentTags, type TagItem } from '@/shared/components';
 import { useDateLabels } from '@/shared/hooks/useDateLabels';
-import { ClearButton, ListRow, Sheet, Text, useTheme, useToast, warnHaptic, type SheetProps } from '@/shared/ui';
+import { ClearButton, FieldError, ListRow, Sheet, Text, useMissing, useTheme, useToast, warnHaptic, type SheetProps } from '@/shared/ui';
 
 import { NotesPage } from './NotesPage';
 import { QuickAddBar, type BarItem } from './QuickAddBar';
@@ -79,6 +80,7 @@ function QuickAddForm({ onOpenTask }: { onOpenTask(taskId: string): void }) {
   const [focusTitle, setFocusTitle] = useState(!startAssign);
   const titleInput = useRef<TextInputInstance>(null);
   const [unreadable, setUnreadable] = useState(false);   // shown until the title has a letter, number or emoji (M124)
+  const missing = useMissing();
   const [beforePage, setBeforePage] = useState<Draft>(draft);   // the draft when a page opened: tapping outside restores it
   // "Now" for this Quick add, in the profile's zone; set once the profile is in, so a page never stays blank.
   const [now, setNow] = useState(() => (me ? nowIn(me.timeZone) : null));
@@ -104,8 +106,6 @@ function QuickAddForm({ onOpenTask }: { onOpenTask(taskId: string): void }) {
   const titleText = draft.title.trim();
   const reminder = draft.reminder;
   const notesText = draft.notes.trim();
-  // Never waits for the lists (M27): with none picked the task goes to the user's Inbox (POST without a task list, M31).
-  const canAdd = titleText.length > 0;
 
   const labels = useDateLabels(today);
   const dayText = labels.day;
@@ -114,7 +114,11 @@ function QuickAddForm({ onOpenTask }: { onOpenTask(taskId: string): void }) {
   const tagItems: TagItem[] = tags.map((n) => sortedTags.find((g) => g.name === n) ?? { name: n, color: null });
 
   function submit() {
-    if (!canAdd) return;
+    if (!titleText) {
+      missing.flag();
+      titleInput.current?.focus();
+      return;
+    }
     if (!isReadable(titleText)) {
       setUnreadable(true);
       warnHaptic();
@@ -191,7 +195,7 @@ function QuickAddForm({ onOpenTask }: { onOpenTask(taskId: string): void }) {
   };
   const header: Pick<SheetProps, 'title' | 'left' | 'right'> =
     page === 'form'
-      ? { title: t('quickAdd.title'), left: { label: t('quickAdd.cancel'), onPress: hide }, right: { label: t('quickAdd.submit'), emphasis: true, disabled: !canAdd, onPress: submit } }
+      ? { title: t('quickAdd.title'), left: { label: t('quickAdd.cancel'), onPress: hide }, right: { label: t('quickAdd.submit'), emphasis: true, onPress: submit } }
       : { title: titles[page], left: back };
 
   const barItems: BarItem[] = [
@@ -214,7 +218,7 @@ function QuickAddForm({ onOpenTask }: { onOpenTask(taskId: string): void }) {
           style={[styles.summary, { marginHorizontal: -space.lg }]}
           contentContainerStyle={{ paddingHorizontal: space.lg }}
         >
-          <View style={styles.titleRow}>
+          <Animated.View style={[styles.titleRow, missing.shakeStyle]}>
             <TextInput
             ref={titleInput}
             autoFocus={focusTitle}
@@ -226,7 +230,7 @@ function QuickAddForm({ onOpenTask }: { onOpenTask(taskId: string): void }) {
             accessibilityLabel={t('quickAdd.fields.title')}
             multiline
             submitBehavior="blurAndSubmit"
-            onSubmitEditing={submit}   // Return adds and closes, like Add (M104); a blank title only drops the keyboard
+            onSubmitEditing={submit}   // Return adds and closes, like Add (M104); a blank title is marked as missing (M176)
             maxLength={taskLimits.titleMax}
             returnKeyType="done"
             style={[styles.title, { fontFamily: type.headline.fontFamily, fontSize: type.headline.fontSize, color: colors.heading }]}
@@ -242,8 +246,9 @@ function QuickAddForm({ onOpenTask }: { onOpenTask(taskId: string): void }) {
                 style={styles.clearTitle}
               />
             )}
-          </View>
-          {unreadable && !isReadable(titleText) && <Text variant="footnote" color="danger" accessibilityLiveRegion="polite" style={{ marginBottom: space.sm }}>{t('common.unreadable')}</Text>}
+          </Animated.View>
+          {missing.missed && !titleText && <FieldError text={t('quickAdd.needsTitle')} />}
+          {unreadable && titleText && !isReadable(titleText) && <FieldError text={t('common.unreadable')} />}
 
           <View style={[styles.divider, { backgroundColor: colors.line, marginHorizontal: -space.lg }]} />
 

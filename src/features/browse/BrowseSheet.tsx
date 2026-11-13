@@ -1,7 +1,8 @@
 import { Feather } from '@expo/vector-icons';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, type TextInputInstance } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { limits } from '@/core/validation/limits';
 import { isReadable } from '@/core/validation/rules';
@@ -12,7 +13,7 @@ import { useTaskLists, useTags, useTeams } from '@/data/tasks/queries';
 import type { SortMode } from '@/data/tasks/types';
 import { taskLimits } from '@/data/tasks/types';
 import { errorMessage } from '@/shared/i18n/errors';
-import { listColors, confirm, ListRow, Notice, SectionLabel, Sheet, Text, TextField, useTheme, useToast, warnHaptic } from '@/shared/ui';
+import { listColors, confirm, ListRow, Notice, SectionLabel, Sheet, Text, TextField, useMissing, useTheme, useToast, warnHaptic } from '@/shared/ui';
 
 import { SORT_MODES } from './browseSections';
 import { useBrowseSheet, type BrowseSheetTarget } from '@/shared/browseSheet/browseSheetStore';
@@ -67,6 +68,8 @@ function Editor({ target }: { target: BrowseSheetTarget }) {
   const tagName = target.kind === 'tag' ? newTagName(name) : undefined;
   const dirty = name !== initial.name || color !== initial.color || sort !== initial.sort;
   const valid = target.kind === 'tag' ? !!tagName : inbox || trimmed.length > 0;
+  const missing = useMissing();
+  const nameInput = useRef<TextInputInstance>(null);
 
   const title = target.kind === 'tag' ? t('browse.sheet.tag')
     : target.kind === 'team' ? t(isNew ? 'browse.newTeam' : 'browse.sheet.team')
@@ -78,7 +81,12 @@ function Editor({ target }: { target: BrowseSheetTarget }) {
   };
 
   const save = async () => {
-    if (!valid || busy) return;
+    if (busy) return;
+    if (!valid) {
+      missing.flag();
+      nameInput.current?.focus();
+      return;
+    }
     if (target.kind !== 'tag' && !inbox && !isReadable(trimmed)) {
       setUnreadable(true);
       warnHaptic();
@@ -137,12 +145,14 @@ function Editor({ target }: { target: BrowseSheetTarget }) {
       dismissLabel={t('common.close')}
       title={title}
       left={{ label: t('common.cancel'), onPress: cancel }}
-      right={{ label: t(isNew ? 'browse.create' : 'common.save'), onPress: save, emphasis: true, disabled: !valid || (!isNew && !dirty), busy }}
+      right={{ label: t(isNew ? 'browse.create' : 'common.save'), onPress: save, emphasis: true, disabled: !isNew && !dirty, busy }}
     >
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {error && <View style={styles.gap}><Notice>{errorMessage(error)}</Notice></View>}
         {!inbox && (
+          <Animated.View style={missing.shakeStyle}>
           <TextField
+            ref={nameInput}
             label={t('browse.sheet.name')}
             value={name}
             onChangeText={(v) => setName(target.kind === 'tag' ? stripInvalidTagChars(v.replace(/\s/g, '-')).toLowerCase() : v)}
@@ -151,8 +161,9 @@ function Editor({ target }: { target: BrowseSheetTarget }) {
             autoCapitalize={target.kind === 'tag' ? 'none' : 'sentences'}
             autoCorrect={target.kind !== 'tag'}
             hint={target.kind === 'tag' ? t('browse.sheet.tagHint') : target.kind === 'team' ? t('browse.sheet.teamHint') : undefined}
-            error={unreadable && !isReadable(trimmed) ? t('common.unreadable') : undefined}
+            error={missing.missed && !valid ? t('browse.sheet.needsName') : unreadable && !isReadable(trimmed) ? t('common.unreadable') : undefined}
           />
+          </Animated.View>
         )}
         {target.kind !== 'team' && !inbox && <Swatches value={color} onChange={setColor} />}
         {list && !inbox && list.sharing !== 'private' && <Text variant="footnote" color="ink3" style={styles.gap}>{t('browse.sheet.sameForAll')}</Text>}

@@ -1,10 +1,10 @@
 import { Feather } from '@expo/vector-icons';
 import { useNavigation, usePreventRemove, type StaticScreenProps } from '@react-navigation/native';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import Animated, { FadeIn } from 'react-native-reanimated';
-import { Keyboard, Pressable, StyleSheet, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, TextInput, View, type ScrollViewInstance, type TextInputInstance } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 
 import { formatInstant, todayIn } from '@/core/dates/localDate';
@@ -22,7 +22,7 @@ import { Avatar, askDecline, CheckCircle, ReminderIcon, StarIcon, TagsRow } from
 import { useHoldActions } from '@/shared/hold/useHoldActions';
 import { useDateLabels } from '@/shared/hooks/useDateLabels';
 import { errorMessage } from '@/shared/i18n/errors';
-import { Button, chooseAction, ColorDot, confirm, listColor, Notice, Pill, Screen, SkeletonIcons, space, Text, TextButton, useTheme, useToast, warnHaptic } from '@/shared/ui';
+import { Button, chooseAction, ColorDot, confirm, FieldError, listColor, Notice, Pill, Screen, SkeletonIcons, space, Text, TextButton, useMissing, useTheme, useToast, warnHaptic, type ShakeStyle } from '@/shared/ui';
 
 import { AnswerBar } from './components/AnswerBar';
 import { CommentThread } from './components/CommentThread';
@@ -73,6 +73,8 @@ export function TaskDetailScreen({ route }: StaticScreenProps<{ taskId: Id; comm
   const labels = useDateLabels(today);
   const scroller = useRef<ScrollViewInstance>(null);
   const [unreadable, setUnreadable] = useState(false);   // Save was tapped on a title with no letter, number or emoji (M124)
+  const titleMissing = useMissing();
+  const titleInput = useRef<TextInputInstance>(null);
   const leaving = useRef(false);   // set when the screen closes on purpose (after Save or Delete): no discard prompt
   // The fields the rows show; the title, notes and steps read their own slices (docs/performance.md, rule 2).
   const fields = useTaskDraft(
@@ -136,6 +138,11 @@ export function TaskDetailScreen({ route }: StaticScreenProps<{ taskId: Id; comm
 
   /** Save (M59): the keyboard closes, fields lock while it saves; success goes back with a toast, an error stays. */
   const saveAndLeave = async () => {
+    if (!useTaskDraft.getState().draft?.title.trim()) {
+      titleMissing.flag();
+      titleInput.current?.focus();
+      return scroller.current?.scrollTo({ y: 0, animated: true });
+    }
     Keyboard.dismiss();
     if (!isReadable(useTaskDraft.getState().draft?.title ?? '')) {
       setUnreadable(true);
@@ -338,7 +345,7 @@ export function TaskDetailScreen({ route }: StaticScreenProps<{ taskId: Id; comm
         ) : (
           <CheckCircle checked={completed} saving={toggling} onPress={toggleComplete} size={28} style={styles.checkSpot} label={t(completed ? 'taskDetail.reopen' : 'taskDetail.complete')} />
         )}
-        <TitleField completed={completed} editable={!outside && !completed} unreadable={unreadable} />
+        <TitleField completed={completed} editable={!outside && !completed} unreadable={unreadable} missed={titleMissing.missed} shakeStyle={titleMissing.shakeStyle} inputRef={titleInput} />
         <Pressable
           onPress={() => edit({ isImportant: !fields.isImportant })}
           disabled={outside || completed}
@@ -535,17 +542,16 @@ function TaskHeader({ hidden, pending, onSave, onMenu }: { hidden: boolean; pend
   return null;
 }
 
-/** The header (M107): ••• at the edge; Save fades in to its left once something changed (off while the title is blank), busy while it saves (M56). */
+/** The header (M107): ••• at the edge; Save fades in to its left once something changed, busy while it saves (M56). */
 function HeaderActions({ pending, onSave, onMenu }: { pending: boolean; onSave(): void; onMenu(): void }) {
   const { t } = useTranslation();
   const { colors, space } = useTheme();
   const dirty = useDirty();
-  const titled = useTaskDraft((s) => !!s.draft?.title.trim());
   return (
     <View style={[styles.headerRight, { gap: space.md }]}>
       {(dirty || pending) && (
         <Animated.View entering={FadeIn.duration(200)}>
-          <TextButton label={t('taskDetail.save')} onPress={onSave} disabled={!titled} busy={pending} />
+          <TextButton label={t('taskDetail.save')} onPress={onSave} busy={pending} />
         </Animated.View>
       )}
       <Pressable onPress={onMenu} disabled={pending} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('taskDetail.menu')} style={styles.more}>
@@ -559,14 +565,17 @@ function HeaderActions({ pending, onSave, onMenu }: { pending: boolean; onSave()
 const TITLE_SIZE = 22;
 
 /** The title, edited in place in the draft; only this field redraws while typing. */
-function TitleField({ completed, editable, unreadable }: { completed: boolean; editable: boolean; unreadable: boolean }) {
+function TitleField({ completed, editable, unreadable, missed, shakeStyle, inputRef }: {
+  completed: boolean; editable: boolean; unreadable: boolean; missed: boolean; shakeStyle: ShakeStyle; inputRef: Ref<TextInputInstance>;
+}) {
   const { t } = useTranslation();
   const { colors, type } = useTheme();
   const title = useTaskDraft((s) => s.draft?.title ?? '');
   const edit = useTaskDraft((s) => s.edit);
   return (
-    <View style={styles.titleBox}>
+    <Animated.View style={[styles.titleBox, shakeStyle]}>
       <TextInput
+        ref={inputRef}
         value={title}
         onChangeText={(text) => edit({ title: text.replace(/\n/g, ' ') })}
         editable={editable}
@@ -582,8 +591,9 @@ function TitleField({ completed, editable, unreadable }: { completed: boolean; e
           completed && styles.struck,
         ]}
       />
-      {unreadable && !isReadable(title) && <Text variant="footnote" color="danger" accessibilityLiveRegion="polite" style={{ marginBottom: space.sm }}>{t('common.unreadable')}</Text>}
-    </View>
+      {missed && !title.trim() && <FieldError text={t('quickAdd.needsTitle')} />}
+      {unreadable && title.trim() && !isReadable(title) && <FieldError text={t('common.unreadable')} />}
+    </Animated.View>
   );
 }
 

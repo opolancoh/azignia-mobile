@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { isApiError } from '@/core/http/problem';
 import { limits } from '@/core/validation/limits';
@@ -11,13 +12,13 @@ import { identityApi } from '@/data/identity/api';
 import { IdentityErrorCodes } from '@/data/identity/types';
 import { errorMessage, fieldErrors } from '@/shared/i18n/errors';
 import { useSession } from '@/shared/session/SessionProvider';
-import { Button, Notice, RuleCheck, Screen, Text, TextField, useTheme } from '@/shared/ui';
+import { Button, Notice, RuleCheck, Screen, Text, TextField, useMissing, useTheme } from '@/shared/ui';
 
 import { resetDraft } from './resetDraft';
 
 /**
  * POST /auth/reset-password (every session ends), then sign in here with the new password.
- * HIG: the rule checks as you type and the button waits for a valid password.
+ * HIG: the rule checks as you type; Reset with it unmet turns it red (M176).
  */
 export function NewPasswordScreen() {
   const { t } = useTranslation();
@@ -27,6 +28,7 @@ export function NewPasswordScreen() {
   const draft = resetDraft.get();
   const [password, setPassword] = useState('');
   const reset = useRef(false);   // the code is single-use: a retry after a failed sign-in only signs in
+  const missing = useMissing();
 
   useEffect(() => {
     if (!draft?.code) navigation.goBack();
@@ -50,7 +52,9 @@ export function NewPasswordScreen() {
   const codeExpired = isApiError(mutation.error) && mutation.error.code === IdentityErrorCodes.invalidCode;
 
   function submit() {
-    if (valid && !mutation.isPending) mutation.mutate(password);
+    if (mutation.isPending) return;
+    if (!valid) return missing.flag();
+    mutation.mutate(password);
   }
 
   return (
@@ -64,6 +68,7 @@ export function NewPasswordScreen() {
 
       <View style={{ gap: space.xl }}>
         {mutation.error && Object.keys(fieldErrors(mutation.error)).length === 0 && <Notice>{errorMessage(mutation.error)}</Notice>}
+        <Animated.View style={missing.shakeStyle}>
         <TextField
           label={t('auth.reset.newPassword')}
           value={password}
@@ -72,7 +77,7 @@ export function NewPasswordScreen() {
             if (mutation.error) mutation.reset();
           }}
           error={fieldErrors(mutation.error).newPassword}
-          footer={<RuleCheck met={valid} label={t('auth.signUp.passwordHint')} />}
+          footer={<RuleCheck met={valid} missed={missing.missed} label={t('auth.signUp.passwordHint')} />}
           secureToggle={{ show: t('common.show'), hide: t('common.hide') }}
           autoCapitalize="none"
           autoComplete="new-password"
@@ -83,10 +88,11 @@ export function NewPasswordScreen() {
           returnKeyType="go"
           onSubmitEditing={submit}
         />
+        </Animated.View>
         {codeExpired ? (
           <Button title={t('auth.reset.startOver')} onPress={() => navigation.navigate('ForgotPassword', { email: draft.email })} />
         ) : (
-          <Button title={t('auth.reset.submit')} onPress={submit} disabled={!valid} loading={mutation.isPending} />
+          <Button title={t('auth.reset.submit')} onPress={submit} loading={mutation.isPending} />
         )}
       </View>
     </Screen>

@@ -1,7 +1,8 @@
 import { useNavigation, type StaticScreenProps } from '@react-navigation/native';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { View, type TextInputInstance } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { todayIn } from '@/core/dates/localDate';
 import type { Id, LocalDate } from '@/core/types';
@@ -13,7 +14,7 @@ import { HOLD_REASONS } from '@/shared/hold/useHoldActions';
 import { useDateLabels } from '@/shared/hooks/useDateLabels';
 import { useHeaderSave } from '@/shared/hooks/useHeaderSave';
 import { errorMessage } from '@/shared/i18n/errors';
-import { chooseAction, ListRow, Notice, Pill, Screen, SectionLabel, SkeletonRow, Text, TextField, useTheme, useToast } from '@/shared/ui';
+import { chooseAction, ListRow, Notice, Pill, Screen, SectionLabel, SkeletonRow, Text, TextField, useMissing, useTheme, useToast } from '@/shared/ui';
 
 /** Longest reason (the API's `HoldReasonMax`, D91). */
 const REASON_MAX = 200;
@@ -47,8 +48,18 @@ export function HoldScreen({ route }: StaticScreenProps<{ taskId: Id; mode: 'hol
   const resumerName = members.data?.find((m) => m.userId === resumer)?.displayName ?? task?.resumer?.displayName;
   const done = (message: string) => { navigation.goBack(); useToast.getState().show({ message }); };
 
-  const save = () => task && hold.mutate({ task, reason: text.trim(), until: untilDate, resumerId: resumer }, { onSuccess: () => done(t(task.status === 'onHold' ? 'hold.saved' : 'hold.held', { title: task.title })) });
-  useHeaderSave(save, mode === 'hold' && !!task && !!text.trim(), hold.isPending);
+  const missing = useMissing();
+  const reasonInput = useRef<TextInputInstance>(null);
+  const save = () => {
+    if (!task) return;
+    if (!text.trim()) {
+      missing.flag();
+      reasonInput.current?.focus();
+      return;
+    }
+    hold.mutate({ task, reason: text.trim(), until: untilDate, resumerId: resumer }, { onSuccess: () => done(t(task.status === 'onHold' ? 'hold.saved' : 'hold.held', { title: task.title })) });
+  };
+  useHeaderSave(save, mode === 'hold' && !!task, hold.isPending);
 
   const pickResumer = async () => {
     const people = members.data ?? [];
@@ -85,7 +96,19 @@ export function HoldScreen({ route }: StaticScreenProps<{ taskId: Id; mode: 'hol
         </View>
         {hold.error && <Notice>{errorMessage(hold.error)}</Notice>}
         <View style={{ gap: space.sm }}>
-          <TextField label={t('hold.why')} value={text} onChangeText={setReason} maxLength={REASON_MAX} autoFocus={!task.holdReason} placeholder={t('hold.whyHint')} returnKeyType="done" />
+          <Animated.View style={missing.shakeStyle}>
+            <TextField
+              ref={reasonInput}
+              label={t('hold.why')}
+              value={text}
+              onChangeText={setReason}
+              maxLength={REASON_MAX}
+              autoFocus={!task.holdReason}
+              placeholder={t('hold.whyHint')}
+              returnKeyType="done"
+              error={missing.missed && !text.trim() ? t('hold.needsReason') : undefined}
+            />
+          </Animated.View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
             {HOLD_REASONS.map((r) => <Pill key={r} label={t(`hold.reason.${r}`)} tone={text === t(`hold.reason.${r}`) ? 'accent' : 'quiet'} onPress={() => setReason(t(`hold.reason.${r}`))} />)}
           </View>

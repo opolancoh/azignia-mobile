@@ -1,8 +1,9 @@
 import { Feather } from '@expo/vector-icons';
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Keyboard, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, ScrollView, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { addDays, nowIn } from '@/core/dates/localDate';
 import { firstRing, repeatBodyOf, ruleOf, type ReminderRule } from '@/core/dates/reminderRule';
@@ -18,7 +19,7 @@ import { useReminderText } from '@/shared/hooks/useReminderText';
 import { toastError } from '@/shared/i18n/errors';
 import { runReminderAction } from '@/shared/notifications/reminderActions';
 import { useReminderSheet } from '@/shared/quickAdd/reminderSheetStore';
-import { Button, ClearButton, confirm, ListRow, PickGrid, SectionLabel, Sheet, SkeletonRow, Text, useTheme, useToast, warnHaptic, type SheetProps } from '@/shared/ui';
+import { Button, ClearButton, confirm, FieldError, ListRow, PickGrid, SectionLabel, Sheet, SkeletonRow, Text, useMissing, useTheme, useToast, warnHaptic, type SheetProps } from '@/shared/ui';
 
 import { RemindMePage } from './RemindMePage';
 
@@ -137,22 +138,24 @@ function ReminderForm({ task }: { task?: Task }) {
   const labels = useDateLabels(now?.date);
 
   const title = draft.title.trim();
-  const [noTime, setNoTime] = useState(false);
   const [unreadable, setUnreadable] = useState(false);   // shown until the title has a letter, number or emoji (M124)
+  const missing = useMissing();
+  const titleInput = useRef<TextInputInstance>(null);
 
   function submit() {
-    if (!title) return;
+    // Every missing field is marked at once; the title, first, gets the focus (M176).
+    if (!title || !draft.rule) {
+      missing.flag();
+      if (!title) titleInput.current?.focus();
+      else Keyboard.dismiss();
+      return;
+    }
     if (!isReadable(title)) {
       setUnreadable(true);
       warnHaptic();
       return;
     }
     const rule = draft.rule;
-    if (!rule) {
-      setNoTime(true);
-      warnHaptic();
-      return;
-    }
     // A repeating rule's first ring is counted again: time may have passed since Set.
     const date = (rule.often !== 'once' && me && firstRing(rule, nowIn(me.timeZone))) || rule.date;
     const repeat = repeatBodyOf(rule);
@@ -200,15 +203,16 @@ function ReminderForm({ task }: { task?: Task }) {
   const picked = draft.rule && (quick.find(({ at }) => draft.rule!.often === 'once' && at.date === draft.rule!.date && at.time === draft.rule!.time)?.id ?? 'other');
   const header: Pick<SheetProps, 'title' | 'left' | 'right'> =
     page === 'form'
-      ? { title: t(task ? 'reminders.edit' : 'reminders.new'), left: { label: t('quickAdd.cancel'), onPress: hide }, right: { label: t(task ? 'common.save' : 'quickAdd.submit'), emphasis: true, disabled: !title, onPress: submit } }
+      ? { title: t(task ? 'reminders.edit' : 'reminders.new'), left: { label: t('quickAdd.cancel'), onPress: hide }, right: { label: t(task ? 'common.save' : 'quickAdd.submit'), emphasis: true, onPress: submit } }
       : { title: titles[page], left: { icon: 'chevron-left', label: t('reminders.reminder'), onPress: () => setPage('form') } };
 
   return (
     <Sheet visible={open} size={page === 'form' ? 'fit' : 'large'} onDismiss={page === 'form' ? hide : () => setPage('form')} onBackdropPress={page === 'form' ? hide : () => { setDraft(beforePage); setPage('form'); }} dismissLabel={t('quickAdd.close')} {...header}>
       {page === 'form' && (
         <ScrollView keyboardShouldPersistTaps="handled" bounces={false} style={styles.shrink}>
-          <View style={styles.titleRow}>
+          <Animated.View style={[styles.titleRow, !title && missing.shakeStyle]}>
             <TextInput
+              ref={titleInput}
               autoFocus={!task}
               value={draft.title}
               onChangeText={(text) => update({ title: text })}
@@ -224,11 +228,14 @@ function ReminderForm({ task }: { task?: Task }) {
               style={[styles.title, { fontFamily: type.headline.fontFamily, fontSize: type.headline.fontSize, color: colors.heading }]}
             />
             {draft.title.length > 0 && <ClearButton size={20} onPress={() => update({ title: '' })} accessibilityLabel={t('quickAdd.clearTitle')} style={styles.clear} />}
-          </View>
-          {unreadable && !isReadable(title) && <Text variant="footnote" color="danger" accessibilityLiveRegion="polite" style={{ marginBottom: space.sm }}>{t('common.unreadable')}</Text>}
+          </Animated.View>
+          {missing.missed && !title && <FieldError text={t('reminders.needsTitle')} />}
+          {unreadable && title && !isReadable(title) && <FieldError text={t('common.unreadable')} />}
           <SectionLabel>{t('reminders.remindMe')}</SectionLabel>
+          <Animated.View style={title && !draft.rule ? missing.shakeStyle : undefined}>
           <PickGrid
             across={2}
+            invalid={missing.missed && !draft.rule}
             accessibilityLabel={t('reminders.remindMe')}
             cells={[
               ...quick.map(({ id, at }) => ({ key: id, label: t(`reminders.${id}`), detail: at.date === now?.date ? labels.time(at.time) : labels.reminder(at), on: picked === id })),
@@ -240,9 +247,8 @@ function ReminderForm({ task }: { task?: Task }) {
               else openPage('when');
             }}
           />
-          {noTime && !draft.rule && (
-            <Text variant="footnote" color="danger" accessibilityLiveRegion="polite" style={{ marginTop: space.sm }}>{t('reminders.needsTime')}</Text>
-          )}
+          </Animated.View>
+          {missing.missed && !draft.rule && <FieldError gap="above" text={t('reminders.needsTime')} />}
           {/* Notes behind a link (M168): most reminders have none; a tap turns it into the box, typed in place. */}
           {notesOpen || draft.notes ? (
             <TextInput

@@ -10,6 +10,7 @@ src/shared/
 │   ├── Text  Button  TextField  Notice  RuleCheck  Logo  Screen  Sheet  HeaderButton  ListRow
 │   ├── ClearButton  SectionLabel  Segmented  ColorDot  SearchField  Toast  confirm  ActionSheet  LineIcon  Skeleton  Pill  TextButton
 │   ├── useDelayedFlag.ts  The 300 ms before a busy control shows its spinner (M56)
+│   ├── useMissing.ts  FieldError   Missing fields on Add: the red line, haptic and shake (M176)
 │   ├── useKeyboardHeight.ts  The keyboard's height as a shared value, following every frame change, any keyboard (M120); Sheet and Screen use it
 │   ├── WheelColumn  TimeWheel   Wheel pickers
 │   ├── Capsules  PickGrid  DateGrid   One choice as capsules; cells in columns; a month to pick a day in
@@ -86,6 +87,8 @@ Knows nothing about tasks; takes variants, not colors (`<Button variant="primary
 | `TextField` | Label above, error or footer below, optional Show/Hide for passwords |
 | `Notice` | A message above a form: error or info |
 | `RuleCheck` | A rule that turns green as you type (password length), red when submit finds it unmet (`missed`, M123) |
+| `useMissing` | A form's missing fields (M176): `flag()` on Add with something missing (warning haptic, shakes the view with `shakeStyle`), then `missed` shows each field's line |
+| `FieldError` | The red line under a field saying what it still needs |
 | `Logo` | The Azignia mark and name |
 | `Screen` | Every screen's root: background, safe areas, side padding, optional scrolling (`scrollRef` to scroll it, e.g. to an error at the top), which ends right above the keyboard on the UI thread; `footer` (with `scroll`): docked under the content, above the keyboard (Task detail's comment field, M82) |
 | `Sheet` | The large size by default ([M28](../../../azignia-docs/design/clients/apps/06-mobile.md#decisions)): its top just below the status bar, never resized by typing or filtering; `size="fit"` only for Quick add's form (M29). A bottom sheet over the whole app: optional title, left and right actions (text, an icon, or both), an optional `footer` kept above the keyboard; dismissed by tapping outside (`onBackdropPress`) or Android's back. An overlay, not a native Modal: mount it at the app root, after the navigator. Animates and follows the keyboard on the UI thread (Reanimated, `useAnimatedKeyboard`). A header action can be `busy` (a small spinner after 300 ms, M27, M56) |

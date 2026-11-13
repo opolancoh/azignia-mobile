@@ -1,15 +1,16 @@
 import { useNavigation } from '@react-navigation/native';
 import { useMutation } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { View, type TextInputInstance } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { isApiError } from '@/core/http/problem';
 import { limits } from '@/core/validation/limits';
 import { isPassword } from '@/core/validation/rules';
 import { errorMessage } from '@/shared/i18n/errors';
 import { useSession } from '@/shared/session/SessionProvider';
-import { Notice, RuleCheck, Screen, Text, TextField, useTheme, useToast } from '@/shared/ui';
+import { Notice, RuleCheck, Screen, Text, TextField, useMissing, useTheme, useToast } from '@/shared/ui';
 
 import { useHeaderSave } from '@/shared/hooks/useHeaderSave';
 
@@ -28,9 +29,18 @@ export function ChangePasswordScreen() {
   // Field errors of the 400: the current password is wrong, or the new one is the same.
   const wrong = isApiError(change.error) && !!change.error.errors.currentPassword;
   const same = isApiError(change.error) && !!change.error.errors.newPassword;
-  const valid = current.length > 0 && isPassword(next);
-  const save = () => change.mutate(undefined, { onSuccess: () => { navigation.goBack(); useToast.getState().show({ message: t('settings.passwordChanged') }); } });
-  useHeaderSave(save, valid, change.isPending);
+  const missing = useMissing();
+  const currentInput = useRef<TextInputInstance>(null);
+  const nextInput = useRef<TextInputInstance>(null);
+  const save = () => {
+    if (!current || !isPassword(next)) {
+      missing.flag();
+      (current ? nextInput : currentInput).current?.focus();
+      return;
+    }
+    change.mutate(undefined, { onSuccess: () => { navigation.goBack(); useToast.getState().show({ message: t('settings.passwordChanged') }); } });
+  };
+  useHeaderSave(save, true, change.isPending);
 
   return (
     <Screen scroll edges={['bottom']}>
@@ -40,17 +50,22 @@ export function ChangePasswordScreen() {
           <Text variant="subhead" color="ink2">{t('settings.changePasswordHint')}</Text>
         </View>
         {change.error && !wrong && !same && <Notice>{errorMessage(change.error)}</Notice>}
+        <Animated.View style={!current && missing.shakeStyle}>
         <TextField
+          ref={currentInput}
           label={t('settings.currentPassword')}
           value={current}
           onChangeText={setCurrent}
           autoComplete="current-password"
           textContentType="password"
           maxLength={limits.passwordMax}
-          error={wrong ? t('settings.wrongPassword') : undefined}
+          error={missing.missed && !current ? t('auth.validation.passwordRequired') : wrong ? t('settings.wrongPassword') : undefined}
           secureToggle={{ show: t('common.show'), hide: t('common.hide') }}
         />
+        </Animated.View>
+        <Animated.View style={!!current && missing.shakeStyle}>
         <TextField
+          ref={nextInput}
           label={t('settings.newPassword')}
           value={next}
           onChangeText={setNext}
@@ -58,9 +73,10 @@ export function ChangePasswordScreen() {
           textContentType="newPassword"
           maxLength={limits.passwordMax}
           error={same ? t('settings.samePassword') : undefined}
-          footer={same ? undefined : <RuleCheck met={isPassword(next)} label={t('auth.signUp.passwordHint')} />}
+          footer={same ? undefined : <RuleCheck met={isPassword(next)} missed={missing.missed} label={t('auth.signUp.passwordHint')} />}
           secureToggle={{ show: t('common.show'), hide: t('common.hide') }}
         />
+        </Animated.View>
       </View>
     </Screen>
   );

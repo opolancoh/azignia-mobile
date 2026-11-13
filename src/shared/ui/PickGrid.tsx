@@ -28,10 +28,12 @@ export interface PickGridProps {
   /** Toggles (several on) instead of one choice. */
   multiple?: boolean;
   accessibilityLabel?: string;
+  /** Nothing picked when Add was pressed (M176): the cells outlined in red. */
+  invalid?: boolean;
 }
 
 /** Cells in equal columns, the picked ones solid (M163, azignia-design's PickGrid, DateGrid and DayToggles). */
-export function PickGrid({ cells, across, onPick, look = 'cell', multiple = false, accessibilityLabel }: PickGridProps) {
+export function PickGrid({ cells, across, onPick, look = 'cell', multiple = false, accessibilityLabel, invalid = false }: PickGridProps) {
   const { colors, radius } = useTheme();
   const rows = Array.from({ length: Math.ceil(cells.length / across) }, (_, r) => cells.slice(r * across, r * across + across));
   const size = look === 'round' ? 38 : 36;
@@ -55,6 +57,7 @@ export function PickGrid({ cells, across, onPick, look = 'cell', multiple = fals
                   style={({ pressed }) => [
                     styles.button,
                     look === 'cell' ? { alignSelf: 'stretch', minHeight: c.detail ? 56 : size, paddingHorizontal: 8, paddingVertical: c.detail ? 8 : 0, borderRadius: c.detail ? radius.md : radius.sm } : { width: size, height: size, borderRadius: size / 2 },
+                    invalid && { borderWidth: 1, borderColor: colors.danger },
                     { backgroundColor: fill, opacity: c.disabled ? (look === 'plain' ? 0.45 : 0.4) : pressed ? 0.7 : 1 },
                   ]}
                 >

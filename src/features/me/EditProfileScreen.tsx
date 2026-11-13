@@ -1,7 +1,8 @@
 import { useNavigation } from '@react-navigation/native';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, type TextInputInstance } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { limits } from '@/core/validation/limits';
 import { avatarColors, avatarKey } from '@/core/validation/rules';
@@ -10,7 +11,7 @@ import { useMe } from '@/data/tenancy/queries';
 import { Avatar } from '@/shared/components';
 import { useHeaderSave } from '@/shared/hooks/useHeaderSave';
 import { errorMessage } from '@/shared/i18n/errors';
-import { Notice, Screen, SectionLabel, Text, TextField, useTheme, useToast } from '@/shared/ui';
+import { Notice, Screen, SectionLabel, Text, TextField, useMissing, useTheme, useToast } from '@/shared/ui';
 
 /**
  * Settings › Name and color (M41, M171): how others see you, the name and the circle color (D131), with your face
@@ -25,13 +26,22 @@ export function EditProfileScreen() {
   const [name, setName] = useState(me?.displayName ?? '');
   const [color, setColor] = useState(avatarKey(me?.avatarColor));
   const trimmed = name.trim();
-  const nameChanged = !!trimmed && trimmed !== me?.displayName;
+  const nameChanged = trimmed !== me?.displayName;
   const colorChanged = color !== avatarKey(me?.avatarColor);
-  const save = () => update.mutate(
-    { ...(nameChanged && { displayName: trimmed }), ...(colorChanged && { avatarColor: color }) },
-    { onSuccess: () => { navigation.goBack(); useToast.getState().show({ message: t('settings.saved') }); } },
-  );
-  useHeaderSave(save, !!trimmed && (nameChanged || colorChanged), update.isPending);
+  const missing = useMissing();
+  const nameInput = useRef<TextInputInstance>(null);
+  const save = () => {
+    if (!trimmed) {
+      missing.flag();
+      nameInput.current?.focus();
+      return;
+    }
+    update.mutate(
+      { ...(nameChanged && { displayName: trimmed }), ...(colorChanged && { avatarColor: color }) },
+      { onSuccess: () => { navigation.goBack(); useToast.getState().show({ message: t('settings.saved') }); } },
+    );
+  };
+  useHeaderSave(save, nameChanged || colorChanged, update.isPending);
 
   return (
     <Screen scroll edges={['bottom']}>
@@ -45,7 +55,19 @@ export function EditProfileScreen() {
             <Text variant="subhead" color="ink2" numberOfLines={1}>{me?.email}</Text>
           </View>
         </View>
-        <TextField label={t('settings.name')} value={name} onChangeText={setName} maxLength={limits.displayNameMax} autoComplete="name" returnKeyType="done" hint={t('settings.nameHint')} />
+        <Animated.View style={missing.shakeStyle}>
+          <TextField
+            ref={nameInput}
+            label={t('settings.name')}
+            value={name}
+            onChangeText={setName}
+            maxLength={limits.displayNameMax}
+            autoComplete="name"
+            returnKeyType="done"
+            hint={t('settings.nameHint')}
+            error={missing.missed && !trimmed ? t('auth.validation.nameRequired') : undefined}
+          />
+        </Animated.View>
       </View>
       <SectionLabel>{t('settings.circleColor')}</SectionLabel>
       <View style={[styles.swatches, { gap: space.xs }]} accessibilityRole="radiogroup">
