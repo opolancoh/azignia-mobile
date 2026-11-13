@@ -101,7 +101,7 @@ export function PushWatcher() {
       void registerPush().catch(() => undefined);
     });
     // Throws in Expo Go on Android (no push there).
-    const token = pushSupported ? Notifications.addPushTokenListener(() => void registerPush().catch(() => undefined)) : null;
+    const token = pushSupported ? Notifications.addPushTokenListener((changed) => void registerPush(false, changed).catch(() => undefined)) : null;
     return () => {
       app.remove();
       token?.remove();

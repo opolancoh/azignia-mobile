@@ -11,6 +11,7 @@ import { isConnectionError } from '@/core/http/problem';
 import { collaborationApi } from '@/data/collaboration/api';
 import { appInfo } from '@/shared/appInfo';
 import i18n from '@/shared/i18n/i18n';
+import { perfCount } from '@/shared/perf/counters';
 
 const INSTALL_KEY = 'azignia.installId';
 
@@ -42,19 +43,31 @@ export async function getInstallId(): Promise<string> {
 }
 
 let registered: string | null = null;
+/** The phone's own token (APNs, FCM) last handled, and whether we are asking for it now. */
+let device: unknown = null;
+let asking = false;
 
 /**
  * Sends this phone's push token to the API (D97), when push works here and notifications are allowed. Again only when
- * the token changes, or `force` (a new sign-in). Failures wait for the next launch or return to the app.
+ * the token changes (`changed`, from the token listener), or `force` (a new sign-in). Failures wait for the next launch
+ * or return to the app.
  */
-export async function registerPush(force = false): Promise<void> {
+export async function registerPush(force = false, changed?: Notifications.DevicePushToken): Promise<void> {
   if (!pushSupported) return;
+  // Asking the phone for its token fires the token listener again (expo-notifications): without this it never stops.
+  if (changed && (asking || changed.data === device)) return;
   if (!(await Notifications.getPermissionsAsync()).granted) return;
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync(CHANNEL, { name: i18n.t('push.channel'), importance: AndroidImportance.HIGH });
   }
   const projectId = Constants.expoConfig?.extra?.eas?.projectId as string | undefined;
-  const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
+  if (!changed) asking = true;
+  const devicePushToken = changed ?? (await Notifications.getDevicePushTokenAsync().finally(() => (asking = false)));
+  const same = devicePushToken.data === device;
+  device = devicePushToken.data;
+  if (same && registered && !force) return;
+  perfCount('tokens');
+  const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId, devicePushToken });
   if (!force && token === registered) return;
   await collaborationApi.registerDevice(await getInstallId(), Platform.OS === 'ios' ? 'ios' : 'android', token);
   registered = token;
@@ -67,6 +80,7 @@ export async function registerPush(force = false): Promise<void> {
  */
 export async function unregisterPush(): Promise<boolean> {
   registered = null;
+  device = null;
   usePushToken.getState().set(null);
   if (!pushSupported) return true;
   await Notifications.setBadgeCountAsync(0).catch(() => undefined);

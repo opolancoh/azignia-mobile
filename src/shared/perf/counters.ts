@@ -11,6 +11,8 @@ export const perfCounts = {
   retries: 0,
   failed: 0,
   pushes: 0,
+  /** Push tokens asked from Expo. */
+  tokens: 0,
 };
 
 /** Components count through this: the React Compiler miscompiles `perfCounts.x++` on an imported object into NaN. */
