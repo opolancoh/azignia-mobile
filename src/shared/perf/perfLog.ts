@@ -22,6 +22,8 @@ export interface PerfSample {
   retries: number;
   failed: number;
   pushes: number;
+  /** Push tokens asked from Expo: more than one in 10 s is a loop. */
+  tokens: number;
   /** Running at the end of the 10 s. */
   skeletons: number;
   spinners: number;
@@ -143,6 +145,7 @@ function start() {
       retries: counts.retries - base.retries,
       failed: counts.failed - base.failed,
       pushes: counts.pushes - base.pushes,
+      tokens: counts.tokens - base.tokens,
       skeletons: counts.skeletons,
       spinners: counts.spinners,
       fetching: sources.fetching(),
@@ -176,10 +179,10 @@ export const perfRecorder: HttpLogger = {
 
 /** "req 3 · retry 0 · … · lag 40/120 ms · timers 2/1 · frames 0 · screens 3 · heap 41.2 MB · battery 82% (charging, low power)" */
 export const sampleLine = (s: PerfSample) =>
-  `req ${s.requests} · retry ${s.retries} · failed ${s.failed} · push ${s.pushes} · skel ${s.skeletons} · spin ${s.spinners} · fetch ${s.fetching} · mut ${s.mutating} · lag ${s.lagMax}/${s.lagTotal} ms` +
+  `req ${s.requests} · retry ${s.retries} · failed ${s.failed} · push ${s.pushes} · tok ${s.tokens} · skel ${s.skeletons} · spin ${s.spinners} · fetch ${s.fetching} · mut ${s.mutating} · lag ${s.lagMax}/${s.lagTotal} ms` +
   ` · timers ${s.timeouts}/${s.intervals} · frames ${s.frames} · screens ${s.screens} · heap ${s.heapMb} MB · battery ${s.battery}%` +
   `${s.charging || s.lowPower ? ` (${[s.charging && 'charging', s.lowPower && 'low power'].filter(Boolean).join(', ')})` : ''}`;
 
 /** Something kept running: an animation, a request, a fetch or a busy JS thread. */
 export const isBusy = (s: PerfSample) =>
-  s.requests > 0 || s.skeletons > 0 || s.spinners > 0 || s.fetching > 0 || s.mutating > 0 || s.lagTotal > 500 || s.frames > 0;
+  s.requests > 0 || s.skeletons > 0 || s.spinners > 0 || s.fetching > 0 || s.mutating > 0 || s.lagTotal > 500 || s.frames > 0 || s.tokens > 1;
