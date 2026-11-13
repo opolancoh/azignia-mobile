@@ -2,6 +2,17 @@
 
 The app's releases, newest first (docs/releases.md).
 
+## 0.16.0 — 2026-11-12
+
+- Perf log: count push tokens asked from Expo
+- Stop the push token loop
+- Tokens doc: the refresh reuse grace (D133)
+- A reminder that rang opens on Done and Snooze, Edit for the form (M175)
+- A push with the app open shows a toast (M173); reminders in Activity (M174)
+- Perf log: timers, animation frames, screens open, JS heap and battery
+- Perf log: count through perfCount(), the React Compiler made x++ NaN
+- Releases doc: the repo is azignia-mobile (renamed from tasky-mobile)
+
 ## 0.15.0 — 2026-11-09
 
 - Me shows the email once, under the name: no Email row in Account
