@@ -576,6 +576,8 @@
   },
   "reminders": {
     "rangAt": "Sonó {{when}}",
+    "alreadyDone": "Ya está hecho",
+    "gone": "Este recordatorio se eliminó",
     "editLink": "Editar",
     "addNotes": "Añadir notas",
     "added": "Añadido a Recordatorios; suena a esa hora",

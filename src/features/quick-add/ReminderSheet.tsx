@@ -52,8 +52,10 @@ function EditReminder({ taskId }: { taskId: string }) {
   const task = useTask(taskId);
   const me = useMe().data;
   const [editing, setEditing] = useState(false);
-  if (task.data && me && !editing && hasRung(task.data, me.timeZone)) return <RangReminder task={task.data} timeZone={me.timeZone} onEdit={() => setEditing(true)} />;
-  if (task.data) return <ReminderForm task={task.data} />;
+  // Decided once, on fresh data (M177): a refetch never swaps Done and Snooze for the form while the sheet is open.
+  const [rang, setRang] = useState<boolean | null>(null);
+  if (rang === null && task.data && me && !task.isFetching) setRang(hasRung(task.data, me.timeZone));
+  if (task.data && me && rang !== null) return rang && !editing ? <RangReminder task={task.data} timeZone={me.timeZone} onEdit={() => setEditing(true)} /> : <ReminderForm task={task.data} />;
   return (
     <Sheet visible={open} size="fit" onDismiss={hide} dismissLabel={t('quickAdd.close')} title={t('reminders.edit')} left={{ label: t('quickAdd.cancel'), onPress: hide }}>
       <View>{[70, 55].map((w) => <SkeletonRow key={w} width={w} />)}</View>
@@ -91,7 +93,7 @@ function RangReminder({ task, timeZone, onEdit }: { task: Task; timeZone: string
       const until = snoozeUntil(action, now);
       useToast.getState().show({ message: t('reminders.snoozed', { time: until.slice(0, 10) === now.date ? labels.time(until.slice(11, 16)) : labels.reminder({ date: until.slice(0, 10), time: until.slice(11, 16) }) }) });
     }
-    runReminderAction(action, task.id, queryClient).catch(toastError);
+    runReminderAction(action, task.id, queryClient, task.reminder?.date).catch(toastError);
   };
 
   return (

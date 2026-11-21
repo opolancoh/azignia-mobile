@@ -3,7 +3,7 @@ import * as Notifications from 'expo-notifications';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
-import type { Id } from '@/core/types';
+import type { Id, LocalDate } from '@/core/types';
 import { collaborationApi } from '@/data/collaboration/api';
 import { collaborationKeys } from '@/data/collaboration/keys';
 import { useUnreadCount } from '@/data/collaboration/queries';
@@ -15,7 +15,7 @@ import { toastError } from '@/shared/i18n/errors';
 import { askForNotifications, readNotificationPermission, useNotificationPermission } from '@/shared/notifications/permission';
 import { pushSupported, registerPush } from '@/shared/notifications/push';
 import { perfCount } from '@/shared/perf/counters';
-import { runReminderAction } from '@/shared/notifications/reminderActions';
+import { freshReminder, runReminderAction, showGone } from '@/shared/notifications/reminderActions';
 import { isPush, REMINDER_ACTIONS, type ReminderAction } from '@/shared/notifications/reminders';
 import { useReminderSheet } from '@/shared/quickAdd/reminderSheetStore';
 import { useSessionStore } from '@/shared/session/sessionStore';
@@ -54,12 +54,16 @@ async function openTapped(data: Record<string, unknown>, queryClient: QueryClien
   if (!isPush(data)) {
     if (typeof data.taskId !== 'string') return;
     const taskId = data.taskId;
+    const occurrence = typeof data.date === 'string' ? (data.date as LocalDate) : undefined;
     if (REMINDER_ACTIONS.includes(action as ReminderAction)) {
-      await runReminderAction(action as ReminderAction, taskId, queryClient).catch(toastError);
+      await runReminderAction(action as ReminderAction, taskId, queryClient, occurrence).catch(toastError);
       return;
     }
-    if (data.kind === 'reminder') useReminderSheet.getState().show(taskId);
-    else whenReady((navigate) => navigate('TaskDetail', { taskId }));
+    if (data.kind !== 'reminder') return whenReady((navigate) => navigate('TaskDetail', { taskId }));
+    // Asked fresh before the sheet opens (M177): one done elsewhere says so instead of opening on Done.
+    const now = await freshReminder(taskId, occurrence, queryClient).catch(() => null);
+    if (typeof now === 'string') showGone(now);
+    else useReminderSheet.getState().show(taskId);
     return;
   }
   const id = (key: string) => (typeof data[key] === 'string' ? (data[key] as Id) : null);

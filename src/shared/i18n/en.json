@@ -576,6 +576,8 @@
   },
   "reminders": {
     "rangAt": "Rang {{when}}",
+    "alreadyDone": "Already done",
+    "gone": "This reminder was deleted",
     "editLink": "Edit",
     "addNotes": "Add notes",
     "added": "Added to Reminders; it rings at that time",

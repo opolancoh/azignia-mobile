@@ -57,12 +57,17 @@ async function sync(timeZone: string): Promise<void> {
     items
       .map((r) => {
         const [date, time] = r.snoozedUntil ? [r.snoozedUntil.slice(0, 10), r.snoozedUntil.slice(11, 16)] : [r.date, r.time];
-        return { id: `${PREFIX}${r.taskId}-${r.date}`, taskId: r.taskId, kind: r.kind, title: r.title, at: instantIn(date, time, timeZone).getTime() };
+        return { id: `${PREFIX}${r.taskId}-${r.date}`, taskId: r.taskId, kind: r.kind, title: r.title, date: r.date, at: instantIn(date, time, timeZone).getTime() };
       })
       .filter((r) => r.at > now)
       .slice(0, MAX)
       .map((r) => [r.id, r]),
   );
+  // A shown reminder whose time is no longer open (done or deleted, here or elsewhere) leaves the Notification Center (M177).
+  const open = new Set(items.map((r) => `${PREFIX}${r.taskId}-${r.date}`));
+  const shown = await Notifications.getPresentedNotificationsAsync();
+  if (ended()) return;
+  await Promise.all(shown.filter((n) => n.request.identifier.startsWith(PREFIX) && !open.has(n.request.identifier)).map((n) => Notifications.dismissNotificationAsync(n.request.identifier)));
   if (ended() || !(await allowed(wanted.size > 0))) return;
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync(CHANNEL, { name: i18n.t('reminders.channel'), importance: AndroidImportance.HIGH });
@@ -74,7 +79,7 @@ async function sync(timeZone: string): Promise<void> {
   if (ended()) return;
   for (const n of scheduled) {
     const want = wanted.get(n.identifier);
-    const same = want && n.content.data?.at === want.at && n.content.title === want.title;
+    const same = want && n.content.data?.at === want.at && n.content.data?.date === want.date && n.content.title === want.title;
     if (same) wanted.delete(n.identifier);
     else await Notifications.cancelScheduledNotificationAsync(n.identifier);
   }
@@ -82,7 +87,7 @@ async function sync(timeZone: string): Promise<void> {
     if (ended()) return;
     await Notifications.scheduleNotificationAsync({
       identifier: r.id,
-      content: { title: r.title, body: i18n.t('reminders.body'), data: { taskId: r.taskId, kind: r.kind, at: r.at }, sound: true, categoryIdentifier: REMINDER_CATEGORY },
+      content: { title: r.title, body: i18n.t('reminders.body'), data: { taskId: r.taskId, kind: r.kind, date: r.date, at: r.at }, sound: true, categoryIdentifier: REMINDER_CATEGORY },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: r.at, channelId: Platform.OS === 'android' ? CHANNEL : undefined },
     });
   }
