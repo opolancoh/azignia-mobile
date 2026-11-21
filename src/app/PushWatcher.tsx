@@ -88,9 +88,22 @@ async function openTapped(data: Record<string, unknown>, queryClient: QueryClien
 }
 
 /**
+ * Shown pushes already read (here, in Activity, or on another device) leave the Notification Center (M178). With more
+ * unread than one page, only what is known to be read goes.
+ */
+async function clearReadPushes() {
+  const shown = (await Notifications.getPresentedNotificationsAsync()).filter((n) => isPush(n.request.content.data));
+  if (shown.length === 0) return;
+  const { items, nextCursor } = await collaborationApi.notifications(200, true);
+  if (nextCursor) return;
+  const unread = new Set(items.map((n) => n.id));
+  await Promise.all(shown.filter((n) => !unread.has(n.request.content.data?.notificationId as string)).map((n) => Notifications.dismissNotificationAsync(n.request.identifier)));
+}
+
+/**
  * Push on this phone (D97), mounted while signed in: registers the token (at launch, on coming back, once allowed, when
  * it changes); with the app open a push refreshes the bell and the screens (its task's detail and comments too, M88) and may show a toast (M173); keeps the icon's badge at the unread
- * count; opens what a tapped push or reminder is about; and shows our sheet after a change that makes notifications worth it.
+ * count and removes shown pushes once read; opens what a tapped push or reminder is about; and shows our sheet after a change that makes notifications worth it.
  */
 export function PushWatcher() {
   const queryClient = useQueryClient();
@@ -147,6 +160,11 @@ export function PushWatcher() {
   useEffect(() => {
     if (unread !== undefined && pushSupported && permission === 'granted') void Notifications.setBadgeCountAsync(unread).catch(() => undefined);
   }, [unread, permission]);
+
+  // The unread count changes on reads here and, refetched as the app comes back, on reads elsewhere.
+  useEffect(() => {
+    if (unread !== undefined) void clearReadPushes().catch(() => undefined);
+  }, [unread]);
 
   useEffect(
     () =>
