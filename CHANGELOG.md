@@ -2,6 +2,12 @@
 
 The app's releases, newest first (docs/releases.md).
 
+## 0.17.0 — 2026-12-02
+
+- Read Activity pushes leave the Notification Center (M178)
+- Reminder notifications follow what happened since they rang: fresh read on tap, actions only for their occurrence, done ones removed (M177)
+- Missing fields show on Add: red line, focus, shake and haptic instead of a disabled button (M176)
+
 ## 0.16.0 — 2026-11-12
 
 - Perf log: count push tokens asked from Expo
