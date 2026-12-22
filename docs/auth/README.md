@@ -54,9 +54,9 @@ Changing status swaps the group: the old group's screens and their history go aw
 | | Access token | Refresh token |
 |---|---|---|
 | Used for | `Authorization: Bearer` on every signed-in request | Getting a new pair (`POST /auth/refresh`) |
-| Lifetime | 15 minutes | 30 days from its last use, and never beyond 90 days after sign-in |
+| Lifetime | 15 minutes | 365 days from its last use |
 | Stored | Secure storage (Keychain / Keystore), key `azignia.tokens`, together with the refresh token and both expiry times ([M12](../../../azignia-docs/design/clients/apps/06-mobile.md#decisions)) | Same |
-| Rotation | — | Every refresh returns a new one; using an old one ends the session |
+| Rotation | — | Every refresh returns a new one; using an old one once its replacement was used ends the session |
 
 Nothing else about the account is stored. `/me` is loaded after each sign-in and launch. The only other saved value is each user's last-used tags on this device (AsyncStorage, not secret).
 
