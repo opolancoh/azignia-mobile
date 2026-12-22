@@ -50,6 +50,7 @@ export async function runReminderAction(action: ReminderAction, taskId: string, 
   }
   if (action === 'done') await tasksApi.complete(task);
   else await tasksApi.snooze(taskId, snoozeUntil(action, nowIn(me.timeZone)));
+  await queryClient.invalidateQueries({ queryKey: taskKeys.detail(taskId), exact: true });   // read just before the change: a stale version would fail the next save
   await queryClient.invalidateQueries({ queryKey: taskKeys.views });
   await syncReminders(me.timeZone);
   return true;
