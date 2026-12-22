@@ -928,6 +928,7 @@
     "api": "Servidor",
     "version": "Versión",
     "server": "Dirección",
+    "updateAvailable": "Actualización disponible · {{version}}",
     "expoGo": "Expo Go",
     "unreachable": "No responde",
     "support": "Soporte",

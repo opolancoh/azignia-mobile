@@ -1,8 +1,9 @@
 import { useNavigation } from '@react-navigation/native';
 import * as Clipboard from 'expo-clipboard';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { Linking, Platform, View } from 'react-native';
 
+import { isOlder } from '@/core/version';
 import { systemApi } from '@/data/system/api';
 import { useApiVersion } from '@/data/system/queries';
 import { useMe } from '@/data/tenancy/queries';
@@ -15,7 +16,7 @@ import { ListRow, Screen, SectionLabel, Text, useTheme, useToast } from '@/share
 
 /**
  * Me › About (M48): this app's version and build ("0.2.0 (14)", or Expo Go), and the API's version and server, so a
- * tester can say exactly what they are running.
+ * tester can say exactly what they are running. Update available shows only when there is one (M182).
  */
 export function AboutScreen() {
   const { t } = useTranslation();
@@ -27,6 +28,8 @@ export function AboutScreen() {
   const perfRecording = usePerfLog((s) => s.recording);
   const build = appInfo.expoGo ? t('about.expoGo') : appInfo.build;
   const pushToken = usePushToken((s) => s.token);
+  const latest = api.data?.latestApps?.[Platform.OS];
+  const update = !appInfo.expoGo && latest && isOlder(appInfo.version, latest) ? latest : null;
   const pending = useErrorReports((s) => s.reports.filter((r) => r.status === 'pending' || r.status === 'new').length);
   const copyToken = async () => {
     await Clipboard.setStringAsync(pushToken!);
@@ -39,7 +42,8 @@ export function AboutScreen() {
         <Text variant="title" accessibilityRole="header">{t('about.title')}</Text>
       </View>
       <SectionLabel>{t('about.app')}</SectionLabel>
-      <ListRow label={t('about.version')} value={build ? `${appInfo.version} (${build})` : appInfo.version} divider={!!pushToken} />
+      <ListRow label={t('about.version')} value={build ? `${appInfo.version} (${build})` : appInfo.version} divider={!!update || !!pushToken} />
+      {update && <ListRow label={t('about.updateAvailable', { version: update })} value={t('session.update.action')} onPress={() => void Linking.openURL(appInfo.updateUrl).catch(() => undefined)} chevron={false} divider={!!pushToken} />}
       {/* Test builds: for Expo's push tool (docs/push-setup.md, Checking it works). */}
       {pushToken && <ListRow label={t('about.pushToken')} value={t('about.copy')} onPress={copyToken} chevron={false} divider={false} />}
 

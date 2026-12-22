@@ -931,6 +931,7 @@
     "api": "Server",
     "version": "Version",
     "server": "Address",
+    "updateAvailable": "Update available · {{version}}",
     "expoGo": "Expo Go",
     "unreachable": "Can't reach it",
     "support": "Support",

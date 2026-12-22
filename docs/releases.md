@@ -115,6 +115,9 @@ Then:
 - **iOS:** `npm run submit:ios`, then in App Store Connect › TestFlight add the build to the testers' group.
 - **Android:** Play Console › Azignia › Test and release › Testing › **Internal testing** › Create new release, upload
   the `.aab`, paste the version's `CHANGELOG.md` section as release notes, Review release, Roll out.
+- **Tell older copies:** once testers can install it, set `AZIGNIA_Clients__Latest__ios` or `__android` to the version in the
+  API's compose file and deploy; older copies then show **Update available** in Me › About (M182). Not before: Update would
+  open a store that doesn't have it yet.
 
 **The build's API address** ([where each API address is set](../README.md#the-api-address)) is `EXPO_PUBLIC_API_URL` in `eas.json` (`build.production.env`), e.g.
 `http://192.168.1.50:5186/api/v1` (a Raspberry Pi at home) or `https://api.example.com/api/v1`. It's not a secret.
@@ -169,5 +172,3 @@ Accounts, tools, `eas init`, the first build on each platform, App Store Connect
 
 - **Publishing in the stores**, beyond TestFlight and internal testing ([pending decisions](../../azignia-docs/design/pending-decisions.md#apps)).
 - **Updates without a store build** (OTA, `expo-updates`): after the first test builds (M49).
-- **The API's minimum version:** the app handles `426`, but the API doesn't check `X-Client` against a minimum yet
-  ([pending decisions](../../azignia-docs/design/pending-decisions.md#apps)).

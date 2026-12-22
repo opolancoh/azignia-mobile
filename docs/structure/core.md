@@ -8,6 +8,7 @@ Plain TypeScript with no React, React Native or Expo imports (enforced by lint).
 src/core/
 ├── types.ts              Id, LocalDate, IsoDateTime, Version
 ├── ids.ts                uuidv7: ids that sort by creation, as the API's (Idempotency-Key, a new task's id, M100)
+├── version.ts            isOlder: an app version against the newest one (About's Update available, M182)
 ├── links.ts              parseJoinLink: a team's invite link or an invitation email's, as a link or a pasted code (D95)
 ├── async/
 │   └── pool.ts           pool: work on many tasks 4 requests at a time (bulk actions M81, Delete completed tasks' Undo M118)
