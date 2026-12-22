@@ -5,7 +5,7 @@ import { isApiError, isConnectionError } from '@/core/http/problem';
 import { toastError } from '@/shared/i18n/errors';
 import { setConnectionRetry, showCantConnect } from '@/shared/network/cantConnect';
 
-/** Refetch what's on screen when the app comes back to the foreground, if older than 5 minutes (staleTime). */
+/** Refetch what's on screen when the app comes back to the foreground, if older than 5 minutes (staleTime); the unread count always (PushWatcher). */
 AppState.addEventListener('change', (state) => {
   if (Platform.OS !== 'web') focusManager.setFocused(state === 'active');
 });

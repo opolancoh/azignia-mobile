@@ -101,6 +101,7 @@ Important, tell nobody in any channel. So do edits to an assigned task other tha
 
 - **App open:** no banner; the bell, Activity and the screens refresh instead (M85).
 - **Quiet hours** (Me › Notifications, in the profile's time zone): a silent push that only sets the badge (iOS; Android shows
+- **Read on another device** (D135, M181): the same silent push sets this phone's badge to what's still unread (iOS). Coming back to the app asks for the count again, sets the badge and removes read pushes.
   nothing); Activity has it.
 - **Switch off:** nothing for that group.
 - **Only what they can open:** no push when the task is deleted (Recently Deleted too) or out of their sight, or the comment

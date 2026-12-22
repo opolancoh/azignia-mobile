@@ -120,7 +120,7 @@ function ReminderForm({ task }: { task?: Task }) {
   const me = useMe().data;
   const create = useCreateTask();
   const actions = useReminderActions();
-  const remove = useDeleteTask();
+  const remove = useDeleteTask({ toastError: true });
 
   const [now, setNow] = useState(() => (me ? nowIn(me.timeZone) : null));
   if (!now && me) setNow(nowIn(me.timeZone));

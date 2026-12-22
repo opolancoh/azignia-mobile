@@ -329,9 +329,15 @@ export function useReminderActions() {
 }
 
 /** DELETE /tasks/{id}: the task goes to Recently Deleted; `useRestoreTask` brings it back. */
-export function useDeleteTask() {
+export function useDeleteTask({ toastError = false } = {}) {
   const refetch = useRefetchTasks();
-  return useMutation({ mutationFn: (task: Pick<Task, 'id' | 'version'>) => tasksApi.remove(task), onSettled: refetch });
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (task: Pick<Task, 'id' | 'version'>) => tasksApi.remove(task),
+    meta: { toastError },
+    onError: (_error, task) => void queryClient.invalidateQueries({ queryKey: taskKeys.detail(task.id), exact: true }),   // a stale version would fail again
+    onSettled: refetch,
+  });
 }
 
 /** POST /tasks/{id}:assign { userId }, or :unassign with `to` null, from a row (a declined task's Review, M102). */

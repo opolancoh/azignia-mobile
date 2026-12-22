@@ -2,7 +2,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { AppState } from 'react-native';
 
 import { isApiError } from '@/core/http/problem';
-import { nowIn } from '@/core/dates/localDate';
+import { formatLocalDate, formatLocalTime, nowIn } from '@/core/dates/localDate';
 import { snoozeUntil } from '@/core/dates/reminders';
 import type { LocalDate } from '@/core/types';
 import { tasksApi } from '@/data/tasks/api';
@@ -32,6 +32,17 @@ export async function freshReminder(taskId: string, occurrence: LocalDate | unde
 
 export function showGone(gone: 'done' | 'deleted') {
   useToast.getState().show(gone === 'done' ? { message: i18n.t('reminders.alreadyDone'), check: true } : { message: i18n.t('reminders.gone') });
+}
+
+/** "Snoozed until 3:00 PM" when it was snoozed since it rang, here or on another device (M181); false when it wasn't. */
+export function showSnoozed(task: Task, timeZone: string): boolean {
+  const until = task.reminder?.snoozedUntil?.slice(0, 16);
+  const now = nowIn(timeZone);
+  if (!until || until <= `${now.date}T${now.time}`) return false;
+  const time = formatLocalTime(until.slice(11), i18n.language);
+  const when = until.slice(0, 10) === now.date ? time : `${formatLocalDate(until.slice(0, 10), i18n.language, { weekday: 'short' })}, ${time}`;
+  useToast.getState().show({ message: i18n.t('reminders.snoozed', { time: when }) });
+  return true;
 }
 
 /**

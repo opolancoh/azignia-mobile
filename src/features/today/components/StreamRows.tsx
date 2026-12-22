@@ -184,7 +184,7 @@ function useReviewDeclined() {
   const me = useMe().data;
   const lists = useTaskLists().data;
   const reassign = useReassignTask();
-  const remove = useDeleteTask();
+  const remove = useDeleteTask({ toastError: true });
   const toast = (message: string) => useToast.getState().show({ message });
   const run = async (task: TaskSummary) => {
     const sharing = lists?.find((c) => c.id === task.taskList?.id)?.sharing;

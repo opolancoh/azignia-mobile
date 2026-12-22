@@ -10,11 +10,12 @@ import { useUnreadCount } from '@/data/collaboration/queries';
 import type { NotificationKind } from '@/data/collaboration/types';
 import { tasksApi } from '@/data/tasks/api';
 import { taskKeys } from '@/data/tasks/keys';
+import { meQuery } from '@/data/tenancy/queries';
 import { activityState, openActivityGo } from '@/shared/components/useActivityState';
 import { askForNotifications, readNotificationPermission, useNotificationPermission } from '@/shared/notifications/permission';
 import { pushSupported, registerPush } from '@/shared/notifications/push';
 import { perfCount } from '@/shared/perf/counters';
-import { freshReminder, showGone } from '@/shared/notifications/reminderActions';
+import { freshReminder, showGone, showSnoozed } from '@/shared/notifications/reminderActions';
 import { isPush, isReminderAction } from '@/shared/notifications/reminders';
 import { useReminderSheet } from '@/shared/quickAdd/reminderSheetStore';
 import { useSessionStore } from '@/shared/session/sessionStore';
@@ -56,10 +57,10 @@ async function openTapped(data: Record<string, unknown>, queryClient: QueryClien
     const taskId = data.taskId;
     const occurrence = typeof data.date === 'string' ? (data.date as LocalDate) : undefined;
     if (data.kind !== 'reminder') return whenReady((navigate) => navigate('TaskDetail', { taskId }));
-    // Asked fresh before the sheet opens (M177): one done elsewhere says so instead of opening on Done.
-    const now = await freshReminder(taskId, occurrence, queryClient).catch(() => null);
+    // Asked fresh before the sheet opens (M177, M181): one done or snoozed elsewhere says so instead of opening.
+    const [now, me] = await Promise.all([freshReminder(taskId, occurrence, queryClient).catch(() => null), queryClient.ensureQueryData(meQuery).catch(() => null)]);
     if (typeof now === 'string') showGone(now);
-    else useReminderSheet.getState().show(taskId);
+    else if (!now || !me || !showSnoozed(now, me.timeZone)) useReminderSheet.getState().show(taskId);
     return;
   }
   const id = (key: string) => (typeof data[key] === 'string' ? (data[key] as Id) : null);
@@ -104,7 +105,8 @@ async function clearReadPushes() {
 export function PushWatcher() {
   const queryClient = useQueryClient();
   const permission = useNotificationPermission((s) => s.status);
-  const unread = useUnreadCount().data?.count;
+  const { data, dataUpdatedAt } = useUnreadCount();
+  const unread = data?.count;
 
   useEffect(() => {
     void readNotificationPermission();
@@ -112,6 +114,7 @@ export function PushWatcher() {
       if (state !== 'active') return;
       void readNotificationPermission();   // maybe changed in Settings
       void registerPush().catch(() => undefined);
+      void queryClient.invalidateQueries({ queryKey: collaborationKeys.all });   // read elsewhere: not after 5 minutes, as the rest (M181)
     });
     // Throws in Expo Go on Android (no push there).
     const token = pushSupported ? Notifications.addPushTokenListener((changed) => void registerPush(false, changed).catch(() => undefined)) : null;
@@ -119,7 +122,7 @@ export function PushWatcher() {
       app.remove();
       token?.remove();
     };
-  }, []);
+  }, [queryClient]);
 
   // Signed in, or just allowed: register (again, for this user).
   useEffect(() => {
@@ -153,14 +156,15 @@ export function PushWatcher() {
     };
   }, [queryClient]);
 
+  // On every fresh count, not only a new one: a push may have set the icon while the app was away.
   useEffect(() => {
     if (unread !== undefined && pushSupported && permission === 'granted') void Notifications.setBadgeCountAsync(unread).catch(() => undefined);
-  }, [unread, permission]);
+  }, [unread, dataUpdatedAt, permission]);
 
-  // The unread count changes on reads here and, refetched as the app comes back, on reads elsewhere.
+  // Reads here change the count; it's asked again as the app comes back, for reads elsewhere.
   useEffect(() => {
     if (unread !== undefined) void clearReadPushes().catch(() => undefined);
-  }, [unread]);
+  }, [unread, dataUpdatedAt]);
 
   useEffect(
     () =>
