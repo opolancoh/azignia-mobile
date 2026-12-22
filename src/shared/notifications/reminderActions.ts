@@ -1,4 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
+import { AppState } from 'react-native';
 
 import { isApiError } from '@/core/http/problem';
 import { nowIn } from '@/core/dates/localDate';
@@ -7,11 +8,11 @@ import type { LocalDate } from '@/core/types';
 import { tasksApi } from '@/data/tasks/api';
 import { taskKeys } from '@/data/tasks/keys';
 import type { Task } from '@/data/tasks/types';
-import { tenancyKeys } from '@/data/tenancy/keys';
-import type { Me } from '@/data/tenancy/types';
-import i18n from '@/shared/i18n/i18n';
+import { meQuery } from '@/data/tenancy/queries';
+import i18n, { languages } from '@/shared/i18n/i18n';
 import { useToast } from '@/shared/ui';
 
+import { actsInBackground } from './backgroundActions';
 import { syncReminders, type ReminderAction } from './reminders';
 
 /**
@@ -20,7 +21,7 @@ import { syncReminders, type ReminderAction } from './reminders';
  */
 export async function freshReminder(taskId: string, occurrence: LocalDate | undefined, queryClient: QueryClient): Promise<Task | 'done' | 'deleted'> {
   try {
-    const task = await queryClient.fetchQuery({ queryKey: taskKeys.detail(taskId), queryFn: () => tasksApi.get(taskId), staleTime: 0 });
+    const task = await queryClient.fetchQuery({ queryKey: taskKeys.detail(taskId), queryFn: () => tasksApi.get(taskId), staleTime: 0, retry: false });   // React Query's retries wait for the app to be open
     const current = task.status !== 'completed' && !!task.reminder && (!occurrence || task.reminder.date === occurrence);
     return current ? task : 'done';
   } catch (e) {
@@ -39,12 +40,12 @@ export function showGone(gone: 'done' | 'deleted') {
  * the next time. Then the lists refetch and the phone's notifications follow. False when it was already done or deleted.
  */
 export async function runReminderAction(action: ReminderAction, taskId: string, queryClient: QueryClient, occurrence?: LocalDate): Promise<boolean> {
-  const me = queryClient.getQueryData<Me>(tenancyKeys.me);
-  if (!me) return false;
+  const me = await queryClient.ensureQueryData({ ...meQuery, retry: false });   // not loaded yet when the action started the app
+  if (i18n.language !== me.language && (languages as readonly string[]).includes(me.language)) await i18n.changeLanguage(me.language);   // the sync below writes the notifications' texts
   const task = await freshReminder(taskId, occurrence, queryClient);
   if (typeof task === 'string') {
-    showGone(task);
-    void syncReminders(me.timeZone);
+    if (!actsInBackground || AppState.currentState === 'active') showGone(task);
+    await syncReminders(me.timeZone);
     return false;
   }
   if (action === 'done') await tasksApi.complete(task);

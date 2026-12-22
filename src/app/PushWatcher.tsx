@@ -11,12 +11,11 @@ import type { NotificationKind } from '@/data/collaboration/types';
 import { tasksApi } from '@/data/tasks/api';
 import { taskKeys } from '@/data/tasks/keys';
 import { activityState, openActivityGo } from '@/shared/components/useActivityState';
-import { toastError } from '@/shared/i18n/errors';
 import { askForNotifications, readNotificationPermission, useNotificationPermission } from '@/shared/notifications/permission';
 import { pushSupported, registerPush } from '@/shared/notifications/push';
 import { perfCount } from '@/shared/perf/counters';
-import { freshReminder, runReminderAction, showGone } from '@/shared/notifications/reminderActions';
-import { isPush, REMINDER_ACTIONS, type ReminderAction } from '@/shared/notifications/reminders';
+import { freshReminder, showGone } from '@/shared/notifications/reminderActions';
+import { isPush, isReminderAction } from '@/shared/notifications/reminders';
 import { useReminderSheet } from '@/shared/quickAdd/reminderSheetStore';
 import { useSessionStore } from '@/shared/session/sessionStore';
 
@@ -48,17 +47,14 @@ const OPENS_TASK = new Set<NotificationKind>(['commented', 'mentioned', 'taskHel
 /**
  * A tapped push opens what its Activity row opens (M58) and marks it read: a task kind at once (M88), the others from the
  * same queries (fresh); when there's nowhere to go, Activity. A task gone by then opens Activity with a toast (Task detail,
- * `fromPush`). A tapped reminder opens its task, or the Reminder sheet for a reminder (D110); one of its actions (M114) runs.
+ * `fromPush`). A tapped reminder opens its task, or the Reminder sheet for a reminder (D110); its actions are reminderBanner's (M180).
  */
 async function openTapped(data: Record<string, unknown>, queryClient: QueryClient, action?: string) {
+  if (isReminderAction(action)) return;
   if (!isPush(data)) {
     if (typeof data.taskId !== 'string') return;
     const taskId = data.taskId;
     const occurrence = typeof data.date === 'string' ? (data.date as LocalDate) : undefined;
-    if (REMINDER_ACTIONS.includes(action as ReminderAction)) {
-      await runReminderAction(action as ReminderAction, taskId, queryClient, occurrence).catch(toastError);
-      return;
-    }
     if (data.kind !== 'reminder') return whenReady((navigate) => navigate('TaskDetail', { taskId }));
     // Asked fresh before the sheet opens (M177): one done elsewhere says so instead of opening on Done.
     const now = await freshReminder(taskId, occurrence, queryClient).catch(() => null);

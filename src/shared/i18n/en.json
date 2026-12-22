@@ -591,6 +591,7 @@
     "time": "Time",
     "remove": "Remove reminder",
     "body": "Reminder",
+    "notSaved": "Not saved. Try again",
     "channel": "Reminders",
     "listSub": "Rang, then upcoming, soonest first",
     "listEmpty": "No reminders. Tap + › Reminder, or set one on a task.",

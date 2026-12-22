@@ -591,6 +591,7 @@
     "time": "Hora",
     "remove": "Quitar recordatorio",
     "body": "Recordatorio",
+    "notSaved": "No se guardó. Inténtalo de nuevo",
     "channel": "Recordatorios",
     "listSub": "Los que sonaron, luego los próximos",
     "listEmpty": "No hay recordatorios. Toca + › Recordatorio, o pon uno en una tarea.",

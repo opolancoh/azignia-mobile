@@ -52,11 +52,17 @@ export function createTokenManager(deps: {
   let loaded: Promise<void> | null = null;
   let inFlight: Promise<boolean> | null = null;
 
-  /** Reads the store once per app start. */
+  /** Reads the store once per app start; again if it failed (the Keychain can't be read while the phone is locked). */
   const load = () =>
-    (loaded ??= deps.store.get().then((stored) => {
-      current ??= stored;
-    }));
+    (loaded ??= deps.store.get().then(
+      (stored) => {
+        current ??= stored;
+      },
+      (e: unknown) => {
+        loaded = null;
+        throw e;
+      },
+    ));
 
   async function set(tokens: TokenPair) {
     current = tokens;

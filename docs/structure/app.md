@@ -12,6 +12,7 @@ src/app/
 ├── queryClient.ts       TanStack Query defaults
 ├── LinkWatcher.tsx      Join links (azignia://join, azignia://i, D95, M84): kept through sign-in, then opened as Join; navigationRef
 ├── PushWatcher.tsx      Push (D97, M85, M88): registers the token, refreshes on a push (its task's detail and comments too), the icon's badge, opens a tapped push (task kinds at once, the others as its Activity row) or reminder, asks after mutations that make it worth it
+├── reminderBanner.ts    A reminder notification's Done and snoozes (M114, M180), outside React: runs them in the background or with the app just started, once each; not saved, the reminder rings again
 ├── pushToast.ts       A push with the app open as a toast with View (M173)
 └── navigation/
     ├── RootNavigator.tsx  Every route, grouped by session status

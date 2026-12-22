@@ -132,4 +132,5 @@ Important, tell nobody in any channel. So do edits to an assigned task other tha
 | A gone task after a push | `src/features/task/TaskDetailScreen.tsx` (`fromPush`) |
 | No banner while open | `src/shared/notifications/reminders.ts` (`setNotificationHandler`, `isPush`) |
 | Reminders | `src/shared/notifications/reminders.ts`, `useReminders.ts` |
+| A reminder's Done and snoozes, without opening the app (M180) | `src/app/reminderBanner.ts`, `src/shared/notifications/` (`reminderActions.ts`, `backgroundActions.ts`), `modules/reminder-actions/` (iOS) |
 | Me › Notifications (switches, quiet hours) | `src/features/me/NotificationsScreen.tsx` |
