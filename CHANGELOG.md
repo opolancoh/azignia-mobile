@@ -2,6 +2,14 @@
 
 The app's releases, newest first (docs/releases.md).
 
+## 0.18.0 — 2026-12-23
+
+- About shows Update available when there is a newer app (M182)
+- Unread count on every return, Snoozed until on an old reminder notification, failed deletes say why (M181)
+- Auth docs: session length and lost refreshes (D134)
+- Reminder actions: refresh the reminder's detail, so a later edit or delete isn't stale
+- Reminder notifications: Done and snoozes run without opening the app (M180)
+
 ## 0.17.0 — 2026-12-02
 
 - Read Activity pushes leave the Notification Center (M178)
